@@ -197,12 +197,15 @@ Note from the team: the nightly export job is being retired in Q1; don't build o
 - Shared security libraries and platforms in use: link to `platforms.md`
 
 **platforms.md**
-One section per `shared` source:
+One section per `shared` source the project uses:
 - What it is, in one or two plain sentences
-- How this project uses it: which components, which version, which parts of its API or config, citing this project's code and the shared source
+- Who uses it: a table of component | version | evidence, e.g. `pay-api | 2.3.1 | [pay-api:pom.xml#L42]`. Say which version was read (and its tag), which components are behind it, and if a newer release exists.
+- How this project uses it: which parts of its API or config, citing this project's code and the shared source at the version read
 - Conventions it imposes on this project, e.g. a log format, required headers, gateway config structure
 - Owner and where to ask, if known
 - Its own knowledge base: if the hub has a bigbang project for it (a `projects/<slug>/` with the same source), link to it and say its skill can be asked directly
+Then a section **Available but not used by this project:** the `shared` sources (often from a base T0) that no repo depends on, one line each. They were not read.
+
 If there are no `shared` sources, the page lists the external platforms the project depends on as found in the code, briefly, and says they are not read.
 
 **operations.md**
@@ -485,6 +488,20 @@ Git sources don't need one: `/gravity` uses `git diff` between revisions.
   - all other kinds: `sha256:` plus a content hash.
 - **`t0_hash`** is the SHA-256 of `T0.last.yaml`: the T0's bytes, or the resolved T0 when it uses `extends`. `/gravity` uses it to notice that T0 (or its base) changed.
 - **`extends`** is the base file's path relative to the T0, or `null`.
+- **Shared sources** also record their usage, e.g.:
+
+  ```json
+  "security-lib": {
+    "section": "shared", "kind": "git", "status": "read",
+    "used": true,
+    "artifact": "com.example:security-lib",
+    "in_use": { "pay-api": "2.3.1", "pay-batch": "2.1.0" },
+    "version_read": "2.3.1", "ref_read": "v2.3.1", "latest": "2.4.0",
+    "revision": "9c1e…", "cache": "git/git.example.com/projects/PLATFORM/repos/security-lib@v2.3.1"
+  }
+  ```
+
+  An unused one has `"used": false`, `"status": "skipped"`, `"reason": "not used by any project repo"` and its `artifact`, so `/gravity` can notice when a repo starts using it.
 - **`cache`** on a remote source is its folder in the cache, relative to the cache root (`sources.md`). It is absent for local sources, which are read in place.
 - **`collection`** on a source names the collection it was expanded from; such sources also record their `from`.
 - **`collections`** has one entry per collection: how and when it was listed, `repos` (repo name on the host → source id) and `skipped` repos with the reason.

@@ -56,6 +56,20 @@ Apply the source's `include`/`exclude`, `safety.exclude` and the built-in exclud
 
 With `--only <id>`, check only that source, plus sources that refer to it through `<id>:<path>`. When `<id>` is a collection, check its listing and all its repos.
 
+### `shared` sources
+
+A shared library matters to this project only at the versions the project uses. So check **usage** first, and the library's own repo only as needed:
+
+1. **Recompute usage** from the project repos' dependency files, as bigbang does ("Shared sources: who uses them, and which version" in `<bigbang>/references/sources.md`). This is cheap when the dependency files didn't change in the git diffs above: keep the recorded `in_use`.
+2. **Compare with `state.json`:**
+   - **Unused, still unused:** nothing to do. Don't check the library's repo at all.
+   - **Unused, now used** (a repo added the dependency): acquire and read it as bigbang does. Its pages are added.
+   - **Used, now unused:** remove its section from `platforms.md`, list it under "Available but not used", and drop its mentions on component pages.
+   - **A repo's version changed:** update the version table on `platforms.md` and the component page.
+   - **The newest version in use changed** (e.g. 2.3.1 → 2.4.0): read the library at the new tag. The change list is `git diff --name-status <old tag> <new tag>` in its clone, so impact works as for any git source.
+   - **The newest version in use is unchanged:** new commits on the library's default branch don't concern this project; ignore them. Only a source with an explicit `ref` is checked like a normal git source.
+3. **Check for a newer release** (`git ls-remote --tags`, or the registry) and update `latest`. A new release alone doesn't rewrite pages. It is noted on `platforms.md`, and in `--check` output as information, e.g. "security-lib 2.5.0 released; this project uses 2.4.0".
+
 ### `git` (remote repository)
 
 1. **Cheap check:** `git ls-remote <from> <ref>`, or `HEAD` without a ref. The same SHA as the recorded `revision` means unchanged; stop here for this source. This is all `--check` does: report "new commits", without a count.

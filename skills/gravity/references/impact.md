@@ -37,6 +37,8 @@ Added files aren't in provenance yet. Classify each one with the survey checklis
 
 Ignore files that only change formatting, lock files, or generated output.
 
+**Shared library usage** (from `change-detection.md` § `shared` sources): a dependency added, removed or re-versioned in a project repo updates `platforms.md` and that component's page. A new version read updates the parts of `platforms.md` and the component pages that describe the library's API or conventions, as far as they changed between the two tags.
+
 **Changes in `shared` sources** only matter where this project uses them: `platforms.md`, and the component pages that use the changed part (a new major version, a changed API the project calls, a changed convention such as the log format). Ignore the rest of a shared source's changes.
 
 **Changes in `docs` sources** update the pages that cite them. If a doc now disagrees with the code, add it to `open-questions.md`; the code still wins.

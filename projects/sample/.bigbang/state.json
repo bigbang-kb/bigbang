@@ -93,14 +93,27 @@
       "kind": "git",
       "revision": "sha256:000000000000-illustrative",
       "status": "read",
-      "cache": "git/github.com/example-platform/sign-in-service@HEAD"
+      "cache": "git/github.com/example-platform/sign-in-service@HEAD",
+      "used": true,
+      "artifact": "sign-in service HTTP API",
+      "in_use": {
+        "storefront": "api v2",
+        "orders-service": "api v2"
+      }
     },
     "payments-sdk": {
       "section": "shared",
       "kind": "package",
       "revision": "sha256:000000000000-illustrative",
       "status": "read",
-      "cache": "snapshots/sample/payments-sdk"
+      "cache": "snapshots/sample/payments-sdk",
+      "used": true,
+      "artifact": "@example-payments/sdk",
+      "in_use": {
+        "orders-service": "4.2.0"
+      },
+      "version_read": "4.2.0",
+      "latest": "4.3.1"
     },
     "wiki": {
       "section": "docs",

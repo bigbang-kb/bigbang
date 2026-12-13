@@ -7,7 +7,7 @@ Every source sits in one of three sections of `sources`. The section says how th
 | Section | Means | Read | Ends up in |
 |---|---|---|---|
 | `project` | This project's own material, wherever it is stored. That includes its configuration kept in another team's repository, e.g. gateway routes or access policies. | At `knowledgebase.depth` | Component, API, data, build-and-deploy, infrastructure, security pages |
-| `shared` | Other teams' libraries and platforms this project uses or is configured in. | `quick` unless the source sets `depth`. Only what this project uses: the version it depends on, the parts of the API it calls, the settings it configures, the conventions it imposes (log format, auth headers). | `platforms.md`, and short mentions on the pages of the components that use it. No component pages. |
+| `shared` | Other teams' libraries and platforms this project uses or is configured in. Listing one doesn't mean the project uses it: that is checked (see "Shared sources: who uses them, and which version"). | Only if this project uses it, at the version it uses, at `quick` depth unless the source sets `depth`. Only what this project uses: the parts of the API it calls, the settings it configures, the conventions it imposes (log format, auth headers). | `platforms.md`, and short mentions on the pages of the components that use it. No component pages. |
 | `docs` | Written documentation: wiki spaces and pages, design documents, ADRs, runbooks. | At `knowledgebase.depth`. Large wiki spaces: tree first, then relevant pages (see "Large docs sources") | Overview, decisions, operations and wherever they add facts. **Where docs and code disagree, the code wins**: state the code's version and add the conflict to `open-questions.md`. |
 
 ## Collections
@@ -42,6 +42,28 @@ If you can't tell whether a URL names one repo or many, ask in the run plan.
 - **Large collections.** Clone shallowly (`--depth 1`). For collections above ~30 repos, survey in parallel if your tool can, and keep per-repo notes short: most repos in a big project are small.
 
 Record the expansion in `state.collections.<id>` (format in `knowledgebase.md`), so `/gravity` can see repos being added, archived, removed or renamed.
+
+## Shared sources: who uses them, and which version
+
+T0 never says whether the project uses a shared library or which version. Work it out from the project's own repos. Do this **after** acquiring the `project` sources and **before** acquiring any `shared` source, so unused libraries are never cloned or read.
+
+1. **Identify what the shared source publishes:**
+   - a package `from` (`maven:com.example:security-lib`, `npm:@example/logging`) names it directly;
+   - for a repo, read only its build file (`pom.xml`, `build.gradle*`, `package.json`, `pyproject.toml`, `*.csproj`, `go.mod`…) for the published name. Read that one file through the host's MCP server or API if you can. Otherwise use a shallow clone of the default branch into the cache, which other projects may already have made;
+   - the source's `notes` may name it, e.g. "published as com.example:security-lib"; that wins;
+   - a platform with nothing to depend on (an API gateway, a sign-in service, a wiki space about a platform) is recognized instead by references in the project's sources: its host names, config keys, client libraries, or config repos written for it.
+2. **Find who uses it.** Search every `project` repo's dependency files for that name. Record per repo: the version it declares and the evidence (`path#Lline`). Lock files may be read to turn a range (`^2.3.0`, `[2.3,3)`) into the exact resolved version. Without a lock file, record the range as declared.
+3. **Decide:**
+   - **Used by no repo:** don't acquire or read it. Mark it `unused` in `state.json`, and list it on `platforms.md` under "Available but not used by this project". This is common when a base T0 lists company-wide libraries.
+   - **Used:** read it at the **newest version in use**, below.
+4. **Read the version in use, not the newest code.** Find the tag for that version with `git ls-remote --tags <from>`. Accept common tag shapes: `v2.3.1`, `2.3.1`, `<name>-2.3.1`, `release/2.3.1`. Clone that tag into the cache (`…@v2.3.1`).
+   - If the source sets `ref`, use that instead: the user chose.
+   - If no tag matches, read the default branch, and say so on `platforms.md` ("read at main; no tag found for 2.3.1, so details may be newer than what the project uses").
+   - If repos use different versions, say which repos are behind the version read, and point out breaking changes between them when the library's changelog shows any.
+   - For a package source, look up that version's metadata and README rather than only the latest.
+5. **Note newer releases.** If the library has a newer release than the newest version in use (from the tags or the registry), record it. `platforms.md` mentions it, e.g. "2.4.0 is available; pay-api and pay-batch use 2.3.1". This is information, not advice to upgrade.
+
+Record the result in `state.json` under the shared source (format in `knowledgebase.md`): `used`, `artifact`, `in_use` (repo → version), `version_read`, `ref_read`, `latest`.
 
 ## Where fetched material goes: the cache
 

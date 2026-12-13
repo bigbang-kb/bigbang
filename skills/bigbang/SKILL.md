@@ -100,6 +100,7 @@ Show the user, in one message:
 - the project name and slug, the base file if `extends` is used, and the output folders (`<root>/knowledgebase`, `<root>/skills/<slug>`, `<root>/.bigbang`);
 - a table of sources: id, section (project, shared, docs), how it will be read (local, git clone, URL fetch, MCP, package lookup, command), and `ref` if set. A collection is one row with its repo count ("parcel: 97 repos"), followed by the list of repo names, compact;
 - the environments, and the live systems with how each is reached (MCP, command, links only). Live systems are not read for content; say so;
+- that `shared` sources are read only if the project uses them, at the version it uses (decided in step 3);
 - every `$ command` exactly as it will run, after `${env:...}` expansion is applied **inside the shell**. Show `${env:NAME}`, not the value;
 - the depth, and whether HTML and the skill install are on.
 
@@ -119,6 +120,7 @@ Follow `references/sources.md` and `references/safety.md`.
   - git: the commit SHA;
   - a local path inside a git work tree: its HEAD SHA;
   - anything else: a content hash, or the fetch time plus ETag.
+- **Order:** acquire `project` and `docs` sources first. Then, for each `shared` source, find whether and at which version the project uses it, **before** acquiring it ("Shared sources: who uses them, and which version" in `references/sources.md`). Unused shared sources are not cloned or read. Used ones are read at the version in use.
 - Remote material goes into the cache: `BIGBANG_CACHE` if set, else `<hub>/.bigbang-cache/` in a hub, else `<root>/.bigbang/cache/`. Git clones there are shared between projects ("Where fetched material goes" in `references/sources.md`). Record each source's cache folder in `state.json`. Local paths are read in place.
 - Large wiki spaces are read tree first, then by relevance ("Large docs sources" in `references/sources.md`). For those, also write `.bigbang/inventory/<id>.json` with the pages read and skipped.
 - For a local source that is **not** in a git work tree, also write `.bigbang/inventory/<id>.json`, so `/gravity` can see which files changed.
@@ -136,7 +138,7 @@ For each acquired source, follow the survey checklist in `references/sources.md`
 - what it **seems to be and how it relates to the rest**: its role (API, batch job, library, front end, gateway config, access policy, database migrations, deployment config, documentation), whether it is internal or external, which components it configures or depends on, and where it is deployed. Give the evidence for each, e.g. `deploy/habitat/plan.sh#L3` or "name ends in -gw and routes to booking-api";
 - anything unclear.
 
-Notes on `shared` sources cover only what this project uses: the version it uses, the parts of the API it calls, the settings it configures. Notes on `docs` sources record where the docs disagree with the code.
+Notes on `shared` sources cover only what this project uses: which repos use it at which version, the version read, the parts of the API it calls, the settings it configures. Notes on `docs` sources record where the docs disagree with the code.
 
 Keep the notes factual and short, about 100–300 lines per source. They are your working memory. **Later steps build the KB from the notes**, and open source files only to confirm a detail or get a citation. That keeps large projects within your context window.
 

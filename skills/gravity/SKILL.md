@@ -56,7 +56,7 @@ Follow `references/change-detection.md` § T0. Compare the resolved T0 with `.bi
 
 ### Step 3: What changed in the sources
 
-Follow `references/change-detection.md` § Collections, then § Sources. Re-listing collections finds repos that were added, archived, removed or renamed. For each source you get either:
+Follow `references/change-detection.md` § Collections, then § Sources. Re-listing collections finds repos that were added, archived, removed or renamed. Check `shared` sources last (§ `shared` sources): their usage depends on the project repos' dependency files. For each source you get either:
 - **unchanged**;
 - **lists of files** added, modified and deleted; or
 - **changed as a whole**: URL, MCP, package and command sources, which can't list files. Wiki spaces read by page tree are the exception: they give page lists like files.

@@ -195,7 +195,7 @@ It records each conclusion with its evidence, so you can check it, and you corre
 | Section | For |
 |---|---|
 | `sources.project` | This project's own material, documented in full: a repo, a folder, or a **whole project, org or group of repos in one line**. Its configuration kept elsewhere (e.g. access policies in another team's repository) belongs here too. |
-| `sources.shared` | Other teams' libraries and platforms it uses: shared frameworks, the API gateway, an access service. Documented only as far as this project uses them. |
+| `sources.shared` | Other teams' libraries and platforms it may use: shared frameworks, the API gateway, an access service. bigbang checks which repos actually depend on each one and at which version, reads it at that version, and skips the ones nobody uses. Documented only as far as this project uses them. |
 | `sources.docs` | Written documentation: wiki spaces, design documents, ADRs, runbooks. When docs and code disagree, the code wins and the conflict is recorded. |
 | `live` | Systems the project assistant may look things up in when someone asks: logs, monitoring, metrics, tickets. Each one has how to reach it (an MCP server or a command) and links per environment. |
 | `environments` | The environments and the sites (data centres, regions) each runs in. |

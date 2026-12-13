@@ -11,8 +11,12 @@ updated: 2026-12-13
 
 ## Sign-in service
 
-_What it is; how the storefront and orders-service use it; the version and endpoints used; conventions it imposes; owner; link to its own knowledge base if the hub has one._
+_What it is; who uses it (table: component | version | evidence); how the storefront and orders-service use it; the endpoints used; conventions it imposes; owner; link to its own knowledge base if the hub has one._
 
 ## Payments SDK
 
-_What it is; how orders-service uses it at checkout; the version in use and recent releases._
+_What it is; who uses it (table: component | version | evidence, e.g. orders-service | 4.2.0 | [orders-service:pyproject.toml#L18]); the version read and whether a newer release exists; how orders-service uses it at checkout._
+
+## Available but not used by this project
+
+_Shared sources (often from a base T0) that no repo depends on, one line each. They were not read._
