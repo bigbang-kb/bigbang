@@ -20,7 +20,7 @@ Files in this skill folder (`<skill>` below means the folder containing this SKI
 | File | Read it when |
 |---|---|
 | `T0.yaml` | Writing a new T0 (the template) |
-| `examples/large-project.T0.yaml`, `examples/hub.T0.base.yaml` | Writing a T0 for a large project or a hub base file |
+| `examples/large-project.T0.yaml`, `examples/hub.T0.base.yaml` | Writing a T0 for a large project, or a base T0 (`projects/T0.base.yaml`) |
 | `t0.schema.json` | Step 1, checking a T0 |
 | `references/sources.md` | Steps 3 and 4, reading sources |
 | `references/safety.md` | Before step 3, and before writing any KB file |
@@ -40,8 +40,12 @@ The text after `/bigbang` decides what to do:
 |---|---|
 | A path ending in `.yaml` or `.yml` | Bang that T0. |
 | `init [folder]` | Draft a T0 by scanning `folder` (default: current folder). Follow `references/init.md`. |
-| A name, e.g. `sample` | Use `projects/<name>/T0.yaml` under the current folder. If it doesn't exist, offer to run init for that name. |
-| Nothing | Use `./T0.yaml` if it exists. Otherwise list every `projects/*/T0.yaml` and ask which one. If there are none, offer init. |
+| A name, e.g. `sample` | Find `projects/<name>/T0.yaml` in the hub (see "Finding the hub" below). If it doesn't exist, offer to run init for that name. |
+| Nothing | Use `./T0.yaml` if it exists. Otherwise find the hub, list every `projects/*/T0.yaml` in it and ask which one. If there are none, offer init. |
+
+**Finding the hub.** The hub is the folder that holds `projects/`; it can be any repository, and nothing records where it is. To find it, start in the current folder and move up one parent at a time. Stop at the first folder that contains `projects/<name>/T0.yaml` (for a name) or a `projects/` folder with at least one `*/T0.yaml` (otherwise). Don't go above the root of the git repository the current folder is in. That way names work from the hub root, from `projects/`, or from inside any project folder. If no hub is found, say where you looked and ask for the T0's path.
+
+`projects/T0.base.yaml` is a base T0 (see `examples/hub.T0.base.yaml`), not a project: never list or bang it.
 
 **If `knowledgebase/` already exists** next to the T0 and has a `manifest.json`, don't rebuild. Tell the user the project already exists and that `/gravity` updates it. Rebuild only if they explicitly ask for a fresh bang. In that case, after confirming:
 

@@ -10,7 +10,7 @@
       "const": 1
     },
     "base": {
-      "description": "Marks this file as a shared base (e.g. hub/T0.base.yaml) for project T0s to `extends`. A base holds what many projects share: environments, conventions, glossary, shared and docs sources, live systems, safety and knowledgebase defaults. It never holds a project or project sources.",
+      "description": "Marks this file as a shared base (by convention projects/T0.base.yaml in the hub) for project T0s to `extends`. A base holds what many projects share: environments, conventions, glossary, shared and docs sources, live systems, safety and knowledgebase defaults. It never holds a project or project sources.",
       "type": "boolean"
     },
     "extends": {

@@ -30,8 +30,9 @@ Drafts a T0.yaml by scanning local folders, or from a list of repos on a git hos
    - **Glossary:** up to 5 terms that READMEs or docs define, if any.
 4. **Choose ids.** Use folder names lowercased, with characters other than `a-z0-9_-` replaced by `-`. Make them unique.
 5. **Choose where T0 goes.**
-   - If the current folder has a `projects/` folder, or the user is in the bigbang repo or a hub repo: `<cwd>/projects/<slug>/T0.yaml`.
-   - Otherwise: `<folder>/T0.yaml`.
+   - If a hub is found ("Finding the hub" in `SKILL.md`): `<hub>/projects/<slug>/T0.yaml`.
+   - Otherwise, for a scanned folder: `<folder>/T0.yaml`. That suits a single repo that keeps its own knowledge base.
+   - Otherwise, for a project URL (there is no local folder): `<current folder>/projects/<slug>/T0.yaml`. This makes the current folder a hub; say so in the summary.
 
    If the file exists, ask before overwriting.
 6. **Write the T0.**
@@ -39,6 +40,7 @@ Drafts a T0.yaml by scanning local folders, or from a list of repos on a git hos
    - Fill `project`, `glossary` and `sources` (`project` and `docs` sections), with source paths **relative to the T0 file**.
    - Put each source's "found" line as a comment above it.
    - Set `knowledgebase.depth: quick`, uncommented, so the first run is fast.
+   - If the T0 goes into a hub that has `projects/T0.base.yaml`, add `extends: ../T0.base.yaml`, uncommented, with a comment saying which shared settings it brings in (environments, live systems…). Leave out from the new T0 anything the base already provides.
 7. **Check it** against `t0.schema.json`, the same as step 1 of the bang.
 8. **Show it.** Show the T0 to the user with a short summary: N sources found, where the T0 was written. Ask:
 

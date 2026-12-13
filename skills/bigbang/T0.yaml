@@ -167,9 +167,13 @@ sources:
 #   live: allow                       # live lookups by the assistant: allow | ask | deny
 #   exclude: ["**/secrets/**"]        # added to the built-in defaults (.env, keys, certs...)
 
-# Optional. Inherit what many projects share (environments, conventions,
-# shared and docs sources, live systems, safety) from a base file with
-# `base: true`. This file wins where both set the same id.
+# Optional. Only useful when several projects live in one hub and share
+# environments, live systems, company-wide libraries or conventions: write
+# those once in a base T0 (a file with `base: true`, by convention
+# projects/T0.base.yaml) and include it here, instead of repeating them in every
+# project. This file wins where both set the same key. A change to the base
+# reaches every project on its next /gravity run.
+# See examples/hub.T0.base.yaml.
 # extends: ../T0.base.yaml
 
 # Reserved for phase 2: the project's agent in the universe app. Ignored today.

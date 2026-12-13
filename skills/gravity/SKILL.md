@@ -26,15 +26,17 @@ This skill is instructions only. Use whatever your tool offers to read files, li
 
 | Input | Action |
 |---|---|
-| A path to a T0.yaml, or a name such as `sample` (meaning `projects/<name>/T0.yaml`) | Update that project. |
-| Nothing | Use `./T0.yaml` if it exists. Otherwise list the `projects/*/T0.yaml` that have a knowledge base, and ask which one. |
-| `--all` | Every `projects/*/T0.yaml` with a completed knowledge base, one after another. Show one combined plan and confirm once. |
+| A path to a T0.yaml, or a name such as `sample` (meaning `projects/<name>/T0.yaml` in the hub) | Update that project. |
+| Nothing | Use `./T0.yaml` if it exists. Otherwise find the hub, list its `projects/*/T0.yaml` that have a knowledge base, and ask which one. |
+| `--all` | Find the hub, then every `projects/*/T0.yaml` in it with a completed knowledge base, one after another. Show one combined plan and confirm once. |
 | `--check` | Only report how far behind the knowledge base is. Change nothing (step 3 only). |
 | `--dry-run` | Run steps 1–5 and show the plan, then stop. Change nothing. |
 | `--only <id>` | Look for changes in that source only: a source id, a repo id from a collection, or a collection id (its listing and all its repos). Changes to the T0 itself are still applied. |
 | `schedule` | Print the job that runs gravity on the T0's `gravity.schedule`. Follow `references/scheduling.md`. |
 
 Flags combine: `/gravity --all --check` gives a freshness table for the whole hub.
+
+Names and `--all` find the hub the same way bigbang does ("Finding the hub" in `<bigbang>/SKILL.md`): by walking up from the current folder to the folder that holds `projects/`. So they work from the hub root, from `projects/` or from inside a project folder. A path works from anywhere. `projects/T0.base.yaml` is a base, not a project: never treat it as one.
 
 ## The run
 

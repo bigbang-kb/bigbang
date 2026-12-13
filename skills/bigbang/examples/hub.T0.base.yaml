@@ -1,14 +1,26 @@
 # yaml-language-server: $schema=../t0.schema.json
 #
-# Example: a base file for a company hub. Fictional; every name and URL is made up.
+# Example: a base T0 for a company hub. Fictional; every name and URL is made up.
 #
-# A hub keeps every project's T0 in one repository:
+# Why: projects in one company share environments, data centres, log and
+# monitoring systems, company-wide libraries and conventions. Instead of
+# repeating them in every project's T0 (and missing one when a URL changes),
+# write them here once. Each project's T0 includes this file with `extends`.
 #
-#   hub/
-#     T0.base.yaml            <- this file
+# Optional: a hub works fine without a base. It is not a project, so it can't
+# be banged on its own. It only fills in what project T0s leave out.
+#
+# A hub keeps every project's T0 in one repository. The base T0 sits next to
+# the project folders, as projects/T0.base.yaml:
+#
+#   company-hub/
 #     projects/
-#       parcel/T0.yaml        extends: ../../T0.base.yaml
-#       billing/T0.yaml       extends: ../../T0.base.yaml
+#       T0.base.yaml          <- this file
+#       parcel/T0.yaml        extends: ../T0.base.yaml
+#       billing/T0.yaml       extends: ../T0.base.yaml
+#
+# bigbang and gravity never treat it as a project, and /bigbang init adds the
+# extends line to new project T0s automatically when this file exists.
 #
 # What a base may hold: what many projects share. Environments, conventions,
 # glossary, shared and docs sources, live systems, safety and knowledgebase

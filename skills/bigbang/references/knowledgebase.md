@@ -438,7 +438,7 @@ Git sources don't need one: `/gravity` uses `git diff` between revisions.
   },
   "install": {
     "tool": "claude-code",
-    "path": ".claude/skills/sample"
+    "path": "../../.claude/skills/sample"
   },
   "history": [
     { "run": "bigbang", "finished": "2026-12-13T10:42:00Z", "summary": "Knowledge base created from 19 sources.", "pages": 22 },
@@ -469,7 +469,7 @@ Git sources don't need one: `/gravity` uses `git diff` between revisions.
 - **`extends`** is the base file's path relative to the T0, or `null`.
 - **`collection`** on a source names the collection it was expanded from; such sources also record their `from`.
 - **`collections`** has one entry per collection: how and when it was listed, `repos` (repo name on the host → source id) and `skipped` repos with the reason.
-- **`install.path`** is relative to the folder the tool was running in, or absolute. It is `null` if not installed.
+- **`install.path`** is relative to `<root>` (the T0's folder), e.g. `../../.claude/skills/sample`, or absolute when no relative path exists. It is `null` if not installed.
 - **`history`** gets one entry per completed run, oldest first. `pages` is the number of pages written or changed in that run.
 
 **Write the revisions last during gravity.** During a `/gravity` run, source revisions, `t0_hash`, `T0.last.yaml`, inventories and provenance are updated only in its final step. An interrupted gravity run therefore leaves the last completed state in place, and running it again is always safe.

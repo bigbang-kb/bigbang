@@ -19,7 +19,7 @@
 # records it with evidence. `notes` correct it where it gets something wrong.
 #
 # In a company hub, the parts every project shares (environments, conventions,
-# shared libraries, live systems) can move into a base file; see hub.T0.base.yaml.
+# shared libraries, live systems) can move into a base T0 (projects/T0.base.yaml); see hub.T0.base.yaml.
 
 bigbang: 1
 

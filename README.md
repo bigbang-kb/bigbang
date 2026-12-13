@@ -29,7 +29,7 @@ That truth is scattered, and hard to reach for almost everyone who needs it:
 **bigbang fixes that, one project at a time.** You describe a project once in a small `T0.yaml` file and run `/bigbang`. bigbang reads every source you listed and produces:
 
 - **a knowledge base:** a standardized set of pages that both people and AI can read. It starts with plain-language overviews anyone can follow, then goes into technical depth: architecture, components, APIs, data, build and deploy, infrastructure, operations. Every fact carries a citation back to where it came from.
-- **a project assistant:** e.g. `/sample`, a skill that knows the whole project and answers at the level of whoever is asking. An engineer can ask *"how does an order reach the database?"*. A product owner can ask *"what happens if a book sells out during checkout?"*. Both get an answer they can follow, with sources.
+- **a project assistant:** e.g. `/sample`, a skill that knows the whole project and answers at the level of whoever is asking. An engineer can ask *"how does an order reach the database?"*. A product owner can ask *"what happens if a book sells out during checkout?"*. Both get an answer they can follow, with sources. If you've connected your log, monitoring or ticket systems, it can also look things up there, e.g. *"why are orders failing in production right now?"*
 
 **What makes it different:**
 
@@ -73,7 +73,9 @@ An `npx` installer is on the [roadmap](#roadmap). Until then, install by hand:
 git clone https://github.com/<owner>/bigbang.git
 ```
 
-Then copy **both** `bigbang/skills/bigbang/` and `bigbang/skills/gravity/` into your AI tool's skills folder, side by side, inside the repository where you'll run them. They work as a pair.
+Then copy **both** `bigbang/skills/bigbang/` and `bigbang/skills/gravity/` into your AI tool's skills folder, side by side, in **your own repository**: the one that will hold your projects' T0s and knowledge bases (your [hub](#using-bigbang-across-a-company-build-your-universe)). They work as a pair.
+
+The bigbang clone is only where you copy the skills from. Your T0s, knowledge bases and generated skills live in your repository, and you run `/bigbang` and `/gravity` there. Trying it inside the bigbang clone works (that's how [`projects/sample`](projects/sample/) is laid out), but for real use, keep your company's projects in your own repository.
 
 | Tool | Project skills folder |
 |---|---|
@@ -229,17 +231,18 @@ bigbang works on one project at a time, and a company has many. The intended set
 
 ```text
 company-hub/
-├── .claude/skills/          bigbang, plus every generated project skill
-├── T0.base.yaml             what every project shares (optional)
+├── .claude/skills/          bigbang and gravity, plus every generated project skill
 ├── projects/
+│   ├── T0.base.yaml         what every project shares (optional)
 │   ├── storefront/          T0.yaml, knowledgebase/, skills/storefront/
 │   ├── payments/            T0.yaml, knowledgebase/, skills/payments/
 │   └── data-platform/       ...
 └── universe/                phase 2: the self-hosted app
 ```
 
-1. **Bang each project.** Each team writes a T0 for its project (`/bigbang init` gets them most of the way) and runs `/bigbang projects/<name>/T0.yaml` from the hub.
-   - What every project shares goes in a base file once: environments, conventions, shared libraries, live log and monitoring systems. Each project's T0 includes it with `extends: ../../T0.base.yaml`. See the [hub base example](skills/bigbang/examples/hub.T0.base.yaml).
+Nothing records where the hub is. `/bigbang <name>`, `/gravity <name>` and `/gravity --all` find it by looking up from the folder you're in for the folder that holds `projects/`, like git finds its repository. So they work from the hub root, from `projects/`, or from inside a project folder. A path to a T0 works from anywhere. Everything a run writes goes next to that T0, and the project skill is installed at the hub root, e.g. `.claude/skills/<name>/`.
+
+1. **Bang each project.** Each team writes a T0 for its project (`/bigbang init` gets them most of the way) and runs `/bigbang <name>` in the hub.
    - Shared libraries can get their own bigbang project in the hub, and the projects that use them link to it.
 2. **Commit to the hub.** Commit the knowledge bases and skills. Anyone who clones the hub gets an assistant for every project in their AI tool.
 3. **Keep it current.**
@@ -248,6 +251,46 @@ company-hub/
 4. **Phase 2.** The **universe** app runs on the hub. Every bang also creates an agent for that project. Anyone in the organization (engineering, product, business, support) can pick an agent from a list and chat with it in the browser, without installing an AI coding tool. Webhooks will let `/gravity` run automatically on every merge.
 
 The universe is self-hostable. A hosted universe and a knowledge base registry are planned later, as the way bigbang sustains itself.
+
+### Sharing settings across projects: the base T0 (optional)
+
+Projects in one company usually share a lot:
+- the same environments and data centres;
+- the same log, monitoring and ticket systems, with the same links per environment;
+- the same company-wide libraries and API gateway;
+- the same conventions.
+
+Repeating all of that in every project's T0 means 20 copies to keep in step. When a log URL changes, some get missed, and the assistants drift apart.
+
+A **base T0** (`projects/T0.base.yaml`, next to the project folders) holds those shared things once. Each project's T0 includes it with `extends` and keeps only what is specific to that project:
+
+```yaml
+# projects/T0.base.yaml: what every project shares
+bigbang: 1
+base: true
+environments: { test: Test, prod: { name: Production, sites: [dc1, dc2] } }
+live:
+  logs: { via: mcp://logs, urls: { test: https://logs-test.example.com, prod: https://logs.example.com } }
+```
+
+```yaml
+# projects/payments/T0.yaml: only what is specific to this project
+bigbang: 1
+extends: ../T0.base.yaml
+project: Payments
+sources:
+  project:
+    payments: https://git.example.com/projects/PAY
+```
+
+- **Merging.** bigbang merges the base into the project's T0 before it starts. Where both set the same key, the project's T0 wins, so one project can override or add to anything shared.
+- **Updates.** A change to the base reaches every project on its next `/gravity` run.
+- **Limits.** A base never holds a project or project sources, and you can't bang it on its own.
+- **New projects.** `/bigbang init` adds the `extends` line automatically when `projects/T0.base.yaml` exists.
+- **Explicit only.** bigbang uses a base only when a project's T0 names it in `extends`, so nothing is merged in silently.
+- **When to skip it.** A hub works fine without a base. You don't need one for a single project or for projects that share nothing.
+
+Full example: [`T0.base.yaml`](skills/bigbang/examples/hub.T0.base.yaml).
 
 ## Safety and privacy
 
