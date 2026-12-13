@@ -1,0 +1,212 @@
+{
+  "index.md": [
+    {
+      "source": "storefront",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    },
+    {
+      "source": "catalog-api",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ],
+  "overview.md": [
+    {
+      "source": "storefront",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    },
+    {
+      "source": "catalog-api",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ],
+  "architecture.md": [
+    {
+      "source": "storefront",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    },
+    {
+      "source": "catalog-api",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ],
+  "components/catalog-api.md": [
+    {
+      "source": "catalog-api",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ],
+  "components/orders-service.md": [
+    {
+      "source": "orders-service",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ],
+  "components/storefront.md": [
+    {
+      "source": "storefront",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ],
+  "components/ui-kit.md": [
+    {
+      "source": "ui-kit",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ],
+  "apis/catalog-api.md": [
+    {
+      "source": "catalog-api",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    },
+    {
+      "source": "public-gateway",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ],
+  "apis/orders-api.md": [
+    {
+      "source": "orders-service",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    },
+    {
+      "source": "public-gateway",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ],
+  "apis/partner-api.md": [
+    {
+      "source": "partner-api",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ],
+  "apis/public-gateway.md": [
+    {
+      "source": "public-gateway",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    },
+    {
+      "source": "platform",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ],
+  "data/catalog-db.md": [
+    {
+      "source": "catalog-db",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    },
+    {
+      "source": "catalog-api",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ],
+  "data/orders-db.md": [
+    {
+      "source": "orders-db",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    },
+    {
+      "source": "orders-service",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ],
+  "build-and-deploy.md": [
+    {
+      "source": "storefront",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    },
+    {
+      "source": "catalog-api",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ],
+  "infrastructure.md": [
+    {
+      "source": "platform",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    },
+    {
+      "source": "cluster",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ],
+  "operations.md": [
+    {
+      "source": "alerts",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    },
+    {
+      "source": "dashboards",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ],
+  "development.md": [
+    {
+      "source": "storefront",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    },
+    {
+      "source": "catalog-api",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ],
+  "decisions.md": [
+    {
+      "source": "handbook",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    },
+    {
+      "source": "wiki",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ],
+  "glossary.md": [
+    {
+      "source": "handbook",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ],
+  "sources.md": [
+    {
+      "source": "storefront",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    },
+    {
+      "source": "catalog-api",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ]
+}

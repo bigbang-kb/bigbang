@@ -1,0 +1,138 @@
+# yaml-language-server: $schema=../../skills/bigbang/t0.schema.json
+#
+# T0.yaml: everything bigbang needs to know about ONE project.
+# (Time doesn't exist before the big bang. This is where it starts.)
+#
+# How to use this template
+#   1. Copy it to projects/<your-project>/T0.yaml
+#   2. Fill in the three required keys: bigbang, project, sources
+#   3. Run:  /bigbang projects/<your-project>/T0.yaml
+#
+# bigbang writes next to this file:
+#   knowledgebase/          the project's knowledge base
+#   skills/<slug>/          a skill for the project, e.g. /myproject
+#   .bigbang/               state used by /gravity to keep the KB up to date
+# and, when it can, installs the skill into the AI tool you ran it from
+# (e.g. .claude/skills/ in Claude Code).
+#
+# Everything marked "optional" can be deleted. Never put secrets in this file:
+# use ${env:NAME} and keep the value in an environment variable.
+
+# Required. T0 format version.
+bigbang: 1
+
+# Required. A plain name is enough:   project: MyProject
+# The slug (folder, skill and command name) is derived from it: myproject
+project:
+  name: MyProject
+  # slug: myproject                   # optional, override the derived slug
+  # description: >                    # optional, but the most useful field for the AI:
+  #   What the project does, for whom, and the main technologies, in 2-5 sentences.
+  # team: My Team                     # optional
+  # owners: [lead@example.com]        # optional
+  # links:                            # optional, anything useful to point people to
+  #   tracker: https://tracker.example.com/MYPROJ
+  #   chat: "#myproject-dev"
+  #   oncall: https://oncall.example.com/myproject
+
+# Optional. Project terms the AI would otherwise guess wrong.
+# glossary:
+#   Term: What it means in this project
+
+# Required. Where bigbang reads from, grouped by kind. At least one source.
+#
+# Each entry is   <id>: <from>   or   <id>: { from: ..., <options> }
+# Ids are your names for sources, unique across all groups. The knowledge base
+# cites them, and /gravity tracks changes by them, so don't rename them casually.
+#
+# What <from> can be:
+#   ../my-app  ./x  C:/x  /x          local folder or file
+#   git@host:org/repo.git             git repo (also https://...git, Bitbucket, GitHub, GitLab...)
+#   https://docs.example.com/x        a web page or spec URL
+#   app:docs/openapi.yaml             a path inside another source (<id>:<path>)
+#   mcp://confluence/spaces/MYPROJ    through an MCP server your AI tool already has
+#   npm:@org/pkg  maven:g:a  pypi:x   a package (also nuget:, helm:, oci:registry/image)
+#   "$ <command>"                     a command whose output is the artifact (asks first)
+#
+# Options for the long form (all optional):
+#   ref:      git branch, tag or commit (default: the repo's default branch)
+#   include:  [globs]  only read these paths
+#   exclude:  [globs]  skip these paths
+#   type:     hint if auto-detection might get it wrong (jenkins, kong, flyway, splunk...)
+#   env:      which environment it describes (dev, staging, prod...)
+#   notes:    anything the AI should know (legacy? source of truth for X?)
+sources:
+
+  # Code. CI files, Dockerfiles, API specs, migrations, IaC and docs INSIDE these
+  # repos are found automatically. For most projects, this is the only group needed.
+  repos:
+    app: ../my-app
+    # api:
+    #   from: git@bitbucket.org:myorg/myproject-api.git
+    #   ref: main
+    #   exclude: ["**/test-fixtures/**"]
+    #   notes: Main backend service
+
+  # The groups below are only for artifacts that live OUTSIDE the repos above.
+
+  # ci:                               # shared pipeline libraries, external jobs
+  #   shared-pipelines: git@bitbucket.org:myorg/pipeline-library.git
+
+  # registries:                       # packages and images published or consumed
+  #   client-sdk: npm:@myorg/myproject-sdk
+  #   image: oci:registry.example.com/myorg/myproject-api
+
+  # apis:                             # API specs and gateway configs
+  #   gateway: { from: ../platform-config/gateway/myproject.yaml, type: kong, env: prod }
+
+  # databases:                        # schema only, never row data
+  #   main-db: { from: "api:db/migrations", type: flyway }
+  #   live-db: "$ pg_dump --schema-only ${env:MYPROJECT_DB_URL}"
+
+  # docs:                             # wikis, doc folders, ADRs, runbooks
+  #   wiki: mcp://confluence/spaces/MYPROJ
+  #   adrs: ../architecture/adr
+
+  # infra:                            # Terraform, Helm, Kubernetes, Ansible, VMs
+  #   helm: ../platform-config/helm/myproject
+  #   vms: ../ansible/inventories/myproject
+
+  # observability:                    # logs, dashboards, alerts, SLOs
+  #   splunk: mcp://splunk/apps/myproject
+  #   dashboards: ../platform-config/grafana/myproject
+
+  # other:                            # anything else; say what it is in notes
+  #   pricing-rules:
+  #     from: ../business/pricing-rules.xlsx
+  #     notes: Source of truth for the discount rules applied by the api
+
+# Optional. How the knowledge base is built.
+# knowledgebase:
+#   depth: standard                   # quick (first try, minutes) | standard | deep
+#   diagrams: mermaid                 # mermaid | none
+#   html: false                       # true: also build an HTML site for people to browse
+
+# Optional. The project skill bigbang generates.
+# assistant:
+#   name: myproject                   # default: the project slug
+#   persona: >                       # who uses it: engineers, product, business, support...
+#     The MyProject expert for everyone in the company. Explains things in
+#     plain language to non-engineers and in depth to engineers, answers from
+#     the knowledge base, cites sources, and says when it isn't sure.
+#   install: true                     # also install into the AI tool running bigbang
+
+# Optional. How /gravity keeps the knowledge base up to date.
+# gravity:
+#   triggers: [manual]                # manual | schedule  (webhooks: phase 2)
+#   schedule: "0 6 * * 1-5"           # needed when triggers includes schedule;
+#                                     # /gravity prints the job for you to set up
+
+# Optional. Guards for what goes into the knowledge base.
+# safety:
+#   redact_secrets: true              # scrub tokens, keys and connection strings
+#   commands: ask                     # "$ ..." sources: ask | allow | deny
+#   exclude: ["**/secrets/**"]        # added to the built-in defaults (.env, keys, certs...)
+
+# Reserved for later. Ignored today.
+# extends: ../_shared/T0.base.yaml    # shared org-wide sources
+# universe: {}                        # phase 2: the project's agent in the universe app

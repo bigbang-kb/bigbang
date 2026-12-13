@@ -1,0 +1,146 @@
+{
+  "bigbang": 1,
+  "status": "complete",
+  "illustrative": true,
+  "started": "2026-12-13T10:30:00Z",
+  "finished": "2026-12-13T10:42:00Z",
+  "t0_hash": "sha256:bc5b58db1426c660c5662db71a58da98ff3c17911682060f5e7ae4f8321458dd",
+  "slug": "sample",
+  "depth": "standard",
+  "completed_steps": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "sources": {
+    "storefront": {
+      "group": "repos",
+      "kind": "git",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    "catalog-api": {
+      "group": "repos",
+      "kind": "git",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    "orders-service": {
+      "group": "repos",
+      "kind": "git",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    "ui-kit": {
+      "group": "repos",
+      "kind": "git",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    "pipelines": {
+      "group": "ci",
+      "kind": "git",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    "ui-kit-package": {
+      "group": "registries",
+      "kind": "package",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    "images": {
+      "group": "registries",
+      "kind": "package",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    "public-gateway": {
+      "group": "apis",
+      "kind": "inner",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    "partner-api": {
+      "group": "apis",
+      "kind": "url",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    "catalog-db": {
+      "group": "databases",
+      "kind": "inner",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    "orders-db": {
+      "group": "databases",
+      "kind": "inner",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    "wiki": {
+      "group": "docs",
+      "kind": "mcp",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    "handbook": {
+      "group": "docs",
+      "kind": "git",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    "platform": {
+      "group": "infra",
+      "kind": "git",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    "cluster": {
+      "group": "infra",
+      "kind": "command",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    "alerts": {
+      "group": "observability",
+      "kind": "inner",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    "dashboards": {
+      "group": "observability",
+      "kind": "mcp",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    "logs": {
+      "group": "observability",
+      "kind": "mcp",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    "support-sla": {
+      "group": "other",
+      "kind": "url",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    }
+  },
+  "install": null,
+  "history": [
+    {
+      "run": "bigbang",
+      "finished": "2026-12-13T10:42:00Z",
+      "summary": "Knowledge base created from 19 sources.",
+      "pages": 22
+    }
+  ]
+}

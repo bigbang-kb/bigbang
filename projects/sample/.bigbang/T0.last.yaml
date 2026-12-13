@@ -1,0 +1,113 @@
+# yaml-language-server: $schema=../../skills/bigbang/t0.schema.json
+#
+# Sample T0 for a fictional online bookshop. It uses every source group and
+# every form of `from`, so it doubles as a reference.
+#
+# All URLs, hosts and servers here are imaginary. The knowledgebase/ and
+# skills/ folders next to this file are an illustrative skeleton showing the
+# layout and page format bigbang produces; they were not generated from real
+# sources.
+#
+#   /bigbang projects/sample/T0.yaml
+
+bigbang: 1
+
+project:
+  name: Sample
+  description: >
+    Sample is a fictional online bookshop. Customers browse and search the
+    catalogue on a React storefront and place orders; a TypeScript catalogue
+    service owns books and stock, and a Python orders service handles checkout
+    and publishes order events to RabbitMQ for the warehouse. Everything runs
+    on Kubernetes (AWS EKS) behind a Kong API gateway, with PostgreSQL databases.
+  team: Bookshop Team
+  owners: [bookshop-leads@example.com]
+  links:
+    tracker: https://tracker.example.com/projects/BOOK
+    chat: "#bookshop-dev"
+    oncall: https://oncall.example.com/teams/bookshop
+
+glossary:
+  Reservation: Stock held for an order between checkout and fulfilment
+  Fulfilment: Picking, packing and shipping an order, done by the warehouse team
+  Low stock: A book with 3 or fewer copies left, flagged on the storefront
+
+sources:
+  repos:
+    storefront: https://github.com/example-bookshop/storefront.git
+    catalog-api:
+      from: git@github.com:example-bookshop/catalog-api.git
+      ref: main
+      notes: Source of truth for books, authors and stock levels
+    orders-service:
+      from: https://github.com/example-bookshop/orders-service.git
+      exclude: ["tests/fixtures/**"]
+      notes: Checkout and order events. The legacy/ folder is unused.
+    ui-kit: https://github.com/example-bookshop/ui-kit.git
+
+  ci:
+    pipelines:
+      from: https://github.com/example-bookshop/pipelines.git
+      notes: Reusable deploy workflow called by every service's CI
+
+  registries:
+    ui-kit-package: npm:@example-bookshop/ui-kit
+    images: oci:ghcr.io/example-bookshop
+
+  apis:
+    public-gateway:
+      from: "platform:gateway/kong.yaml"
+      type: kong
+      env: prod
+    partner-api: https://developer.bookshop.example/openapi.yaml
+
+  databases:
+    catalog-db: { from: "catalog-api:db/migrations", type: flyway }
+    orders-db: { from: "orders-service:alembic/versions", type: alembic }
+
+  docs:
+    wiki: mcp://confluence/spaces/BOOK
+    handbook:
+      from: https://github.com/example-bookshop/docs.git
+      include: ["adr/**", "runbooks/**", "onboarding.md"]
+
+  infra:
+    platform:
+      from: https://github.com/example-bookshop/platform.git
+      include: ["gateway/**", "helm/**", "terraform/**", "monitoring/**"]
+    cluster: "$ kubectl get deploy,svc,ingress -n bookshop -o yaml"
+
+  observability:
+    alerts: "platform:monitoring/alerts.yml"
+    dashboards: mcp://grafana/folders/bookshop
+    logs:
+      from: mcp://splunk/apps/bookshop
+      type: splunk
+      notes: Saved searches used by on-call
+
+  other:
+    support-sla:
+      from: https://intranet.bookshop.example/support/sla.pdf
+      notes: Customer support response times; sets the alert severities
+
+knowledgebase:
+  depth: standard
+  diagrams: mermaid
+  html: true
+
+assistant:
+  persona: >
+    The bookshop expert for everyone in the company, from engineers to product,
+    marketing and customer support. Explains in plain language first and in
+    technical depth when asked, cites the pages and source files it relies on,
+    and says when it isn't sure.
+  install: true
+
+gravity:
+  triggers: [manual, schedule]
+  schedule: "0 5 * * 1-5"
+
+safety:
+  redact_secrets: true
+  commands: ask
+  exclude: ["**/keystores/**"]

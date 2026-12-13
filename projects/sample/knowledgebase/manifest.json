@@ -1,0 +1,411 @@
+{
+  "bigbang": 1,
+  "project": {
+    "name": "Sample",
+    "slug": "sample",
+    "description": "Sample is a fictional online bookshop. Customers browse and search the catalogue on a React storefront and place orders; a TypeScript catalogue service owns books and stock, and a Python orders service handles checkout and publishes order events to RabbitMQ for the warehouse. Everything runs on Kubernetes (AWS EKS) behind a Kong API gateway, with PostgreSQL databases."
+  },
+  "generated": "2026-12-13T10:42:00Z",
+  "depth": "standard",
+  "illustrative": true,
+  "pages": [
+    {
+      "path": "index.md",
+      "title": "Sample knowledge base",
+      "summary": "Start here: what the Sample bookshop is and a map of every page in its knowledge base.",
+      "kind": "index",
+      "sources": [
+        "storefront",
+        "catalog-api",
+        "orders-service",
+        "ui-kit",
+        "pipelines",
+        "ui-kit-package",
+        "images",
+        "public-gateway",
+        "partner-api",
+        "catalog-db",
+        "orders-db",
+        "wiki",
+        "handbook",
+        "platform",
+        "cluster",
+        "alerts",
+        "dashboards",
+        "logs",
+        "support-sla"
+      ],
+      "hash": "sha256:ebc043465f88f14209b04222a0eb088bb05745df737d4fd91780d5255c55afc8"
+    },
+    {
+      "path": "overview.md",
+      "title": "Overview",
+      "summary": "What the bookshop does, who uses it, its capabilities and tech stack, with a system context diagram.",
+      "kind": "overview",
+      "sources": [
+        "storefront",
+        "catalog-api",
+        "orders-service",
+        "handbook",
+        "wiki"
+      ],
+      "hash": "sha256:c6e0351f57c01dd51962ae1e4d6828feb6cb5e34c01201dba63d1b2b1c8d8df2"
+    },
+    {
+      "path": "architecture.md",
+      "title": "Architecture",
+      "summary": "Components, how they communicate through the gateway and RabbitMQ, the checkout flow, and the deployment view.",
+      "kind": "architecture",
+      "sources": [
+        "storefront",
+        "catalog-api",
+        "orders-service",
+        "platform"
+      ],
+      "hash": "sha256:a621574e431bcd0a12efc1dc48081bcbb872239eabeac11fb2c1c7a0beb76989"
+    },
+    {
+      "path": "components/catalog-api.md",
+      "title": "Catalog API",
+      "summary": "TypeScript/Express service that owns books, authors and stock, and reserves stock for orders.",
+      "kind": "component",
+      "sources": [
+        "catalog-api"
+      ],
+      "hash": "sha256:113ff0426cc80ad3e97c20ac4862ebbec429c3b5f90bedeb45ff03f67171843c"
+    },
+    {
+      "path": "components/orders-service.md",
+      "title": "Orders Service",
+      "summary": "Python/FastAPI service for checkout: reserves stock, stores orders, publishes order.placed to RabbitMQ.",
+      "kind": "component",
+      "sources": [
+        "orders-service"
+      ],
+      "hash": "sha256:234aa17f5b10b148db442b31c7e5b3f1e1275bb61baeb112c6fffe75886a06bf"
+    },
+    {
+      "path": "components/storefront.md",
+      "title": "Storefront",
+      "summary": "React + Vite website for browsing, searching and checking out; served by nginx; calls the API only through the gateway.",
+      "kind": "component",
+      "sources": [
+        "storefront"
+      ],
+      "hash": "sha256:e521824099ec12ea4184797f3e86eecaae4590f4a77228af5ab26d0ce6c3c70d"
+    },
+    {
+      "path": "components/ui-kit.md",
+      "title": "UI Kit",
+      "summary": "Shared React component library (@example-bookshop/ui-kit) published to the npm registry.",
+      "kind": "component",
+      "sources": [
+        "ui-kit"
+      ],
+      "hash": "sha256:dd4ff793033e2eee670fafc869713e1b1e4f43840dc0fdd1a0b2e3c50bf625c7"
+    },
+    {
+      "path": "apis/catalog-api.md",
+      "title": "Catalog API (HTTP)",
+      "summary": "REST API for books and authors, plus the internal stock reservation endpoint.",
+      "kind": "api",
+      "sources": [
+        "catalog-api",
+        "public-gateway"
+      ],
+      "hash": "sha256:eb537ffe37d06d328e5043e74dd9ee7772635ab075a61098fdaff8bb416044e9"
+    },
+    {
+      "path": "apis/orders-api.md",
+      "title": "Orders API (HTTP)",
+      "summary": "REST API to place and read orders; the checkout entry point.",
+      "kind": "api",
+      "sources": [
+        "orders-service",
+        "public-gateway"
+      ],
+      "hash": "sha256:5931c15f20a8aecc69d71b2bf9b0048c5ff048e13d81a718f999818112d1780b"
+    },
+    {
+      "path": "apis/partner-api.md",
+      "title": "Partner API",
+      "summary": "Published OpenAPI spec for partners who list the bookshop's catalogue.",
+      "kind": "api",
+      "sources": [
+        "partner-api"
+      ],
+      "hash": "sha256:63983c73e5c0798eee048f79d32a6dc8be724b9d5cdb3d8fd98765052093e70e"
+    },
+    {
+      "path": "apis/public-gateway.md",
+      "title": "Public API gateway",
+      "summary": "Kong routes on api.bookshop.example: which paths reach which service, with rate limits and CORS.",
+      "kind": "api",
+      "sources": [
+        "public-gateway",
+        "platform"
+      ],
+      "hash": "sha256:b77cea6b9f7c3117e9b68393495a97898bab9c2c0a532846c2eb0852bd272802"
+    },
+    {
+      "path": "data/catalog-db.md",
+      "title": "Catalog database",
+      "summary": "PostgreSQL schema owned by catalog-api: books, authors, stock_reservations; managed with Flyway.",
+      "kind": "data",
+      "sources": [
+        "catalog-db",
+        "catalog-api",
+        "platform"
+      ],
+      "hash": "sha256:ad3de290d1c03fc9aed0a2942a354d64bcd5586a4c1372c27907a294a6fdcd5d"
+    },
+    {
+      "path": "data/orders-db.md",
+      "title": "Orders database",
+      "summary": "PostgreSQL schema owned by orders-service: orders and order_lines; managed with Alembic.",
+      "kind": "data",
+      "sources": [
+        "orders-db",
+        "orders-service",
+        "platform"
+      ],
+      "hash": "sha256:037494e873b52a4d62e835e234b85b923c6727b6da0c618e01004806e24647a2"
+    },
+    {
+      "path": "build-and-deploy.md",
+      "title": "Build and deploy",
+      "summary": "GitHub Actions per repo, the shared deploy-helm workflow, images on GHCR, the npm package, and staging-to-prod promotion.",
+      "kind": "build",
+      "sources": [
+        "storefront",
+        "catalog-api",
+        "orders-service",
+        "ui-kit",
+        "pipelines",
+        "images",
+        "ui-kit-package"
+      ],
+      "hash": "sha256:3f655ace3b352eeedf4c1d8e3381a9389a1d6a5885b3f4e4520a8a4766b9a24f"
+    },
+    {
+      "path": "infrastructure.md",
+      "title": "Infrastructure",
+      "summary": "AWS EKS clusters per environment, RDS PostgreSQL, Amazon MQ (RabbitMQ), the Helm chart and Terraform.",
+      "kind": "infrastructure",
+      "sources": [
+        "platform",
+        "cluster"
+      ],
+      "hash": "sha256:f2ae25838dc55a0030b2e82c414e4665485f2923511384b46ea9dcee29b0e22b"
+    },
+    {
+      "path": "operations.md",
+      "title": "Operations",
+      "summary": "Logs in Splunk, Grafana dashboards, Prometheus alerts with their runbooks, and on-call.",
+      "kind": "operations",
+      "sources": [
+        "alerts",
+        "dashboards",
+        "logs",
+        "handbook",
+        "support-sla"
+      ],
+      "hash": "sha256:8be76a1b8619da9970ee88083a72de7a620e156e006b8ca731999019e1feef7a"
+    },
+    {
+      "path": "development.md",
+      "title": "Development",
+      "summary": "Local setup for each component, running tests, and the team's conventions.",
+      "kind": "development",
+      "sources": [
+        "storefront",
+        "catalog-api",
+        "orders-service",
+        "ui-kit",
+        "handbook"
+      ],
+      "hash": "sha256:6f676312b392b21fa493bdada5ee315b2f5f90d65ee0c0bafa944b1b9bd7ed7e"
+    },
+    {
+      "path": "decisions.md",
+      "title": "Decisions",
+      "summary": "Architecture decision records: why catalogue and orders are separate services, why RabbitMQ carries order events.",
+      "kind": "decisions",
+      "sources": [
+        "handbook",
+        "wiki"
+      ],
+      "hash": "sha256:ab67ef528b68fa3707ff6c0e53eda10af439c5484ad9febb7ccbeb180806b48e"
+    },
+    {
+      "path": "glossary.md",
+      "title": "Glossary",
+      "summary": "Bookshop terms such as reservation, fulfilment and low stock, and where they appear.",
+      "kind": "glossary",
+      "sources": [
+        "handbook"
+      ],
+      "hash": "sha256:3d69658222ab7060c09522025db4d4043e24aa6738ce580428f74b29a952a821"
+    },
+    {
+      "path": "sources.md",
+      "title": "Sources",
+      "summary": "Every source in T0.yaml: where it comes from, how it was read, its revision and status.",
+      "kind": "sources",
+      "sources": [
+        "storefront",
+        "catalog-api",
+        "orders-service",
+        "ui-kit",
+        "pipelines",
+        "ui-kit-package",
+        "images",
+        "public-gateway",
+        "partner-api",
+        "catalog-db",
+        "orders-db",
+        "wiki",
+        "handbook",
+        "platform",
+        "cluster",
+        "alerts",
+        "dashboards",
+        "logs",
+        "support-sla"
+      ],
+      "hash": "sha256:5a1a41fc5b5ad2bc7048429cf3e1b83c2013a65d85be36445b2f70c19b1de9fa"
+    },
+    {
+      "path": "open-questions.md",
+      "title": "Open questions",
+      "summary": "What bigbang could not determine from the sources, and contradictions between them.",
+      "kind": "questions",
+      "sources": [],
+      "hash": "sha256:5cd909ea2b298583e53c7191ec160bb270d8f213cc50f9c9ae44ee709e8fd720"
+    },
+    {
+      "path": "changelog.md",
+      "title": "Changelog",
+      "summary": "What changed in the Sample project, run by run, in plain language. Newest first.",
+      "kind": "changelog",
+      "sources": [],
+      "hash": "sha256:25aec648fb2d5761ee235a45d9c4a66c656a6fe6f205b926cc67c2ba3674dcf8"
+    }
+  ],
+  "sources": [
+    {
+      "id": "storefront",
+      "group": "repos",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    {
+      "id": "catalog-api",
+      "group": "repos",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    {
+      "id": "orders-service",
+      "group": "repos",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    {
+      "id": "ui-kit",
+      "group": "repos",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    {
+      "id": "pipelines",
+      "group": "ci",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    {
+      "id": "ui-kit-package",
+      "group": "registries",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    {
+      "id": "images",
+      "group": "registries",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    {
+      "id": "public-gateway",
+      "group": "apis",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    {
+      "id": "partner-api",
+      "group": "apis",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    {
+      "id": "catalog-db",
+      "group": "databases",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    {
+      "id": "orders-db",
+      "group": "databases",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    {
+      "id": "wiki",
+      "group": "docs",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    {
+      "id": "handbook",
+      "group": "docs",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    {
+      "id": "platform",
+      "group": "infra",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    {
+      "id": "cluster",
+      "group": "infra",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    {
+      "id": "alerts",
+      "group": "observability",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    {
+      "id": "dashboards",
+      "group": "observability",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    {
+      "id": "logs",
+      "group": "observability",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    {
+      "id": "support-sla",
+      "group": "other",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    }
+  ]
+}

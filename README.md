@@ -1,0 +1,308 @@
+# bigbang
+
+**Turn a project's scattered engineering artifacts into a knowledge base, and an AI assistant that anyone in the organization can ask.**
+
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
+> **Status: early stage.** Phase 1 is in progress. The T0 format and the `/bigbang` and `/gravity` skills are drafted, but they haven't yet completed a real end-to-end run. Try it, break it and tell us what happened. See the [roadmap](#roadmap).
+
+---
+
+## What is bigbang?
+
+The truth about how a project works lives in its engineering artifacts:
+- git repositories;
+- CI/CD pipelines;
+- package registries;
+- API gateway configs;
+- database schemas;
+- wikis, dashboards and alert rules.
+
+That truth is scattered, and hard to reach for almost everyone who needs it:
+
+- **New team members** spend weeks piecing it together.
+- **Product owners and business analysts** ask *"what happens when a customer cancels an order?"* and wait for the one person who knows.
+- **Support and operations** need to know what an alert means and who owns the failing part.
+- **Other teams** need to know which API to call and what data it returns.
+- **AI tools** only see the repository they're opened in, so they guess the rest.
+
+**bigbang fixes that, one project at a time.** You describe a project once in a small `T0.yaml` file and run `/bigbang`. bigbang reads every source you listed and produces:
+
+- **a knowledge base:** a standardized set of pages that both people and AI can read. It starts with plain-language overviews anyone can follow, then goes into technical depth: architecture, components, APIs, data, build and deploy, infrastructure, operations. Every fact carries a citation back to where it came from.
+- **a project assistant:** e.g. `/sample`, a skill that knows the whole project and answers at the level of whoever is asking. An engineer can ask *"how does an order reach the database?"*. A product owner can ask *"what happens if a book sells out during checkout?"*. Both get an answer they can follow, with sources.
+
+**What makes it different:**
+
+- **It works in any AI tool.** bigbang is a set of agent skills: plain markdown instructions in the open `SKILL.md` format. It runs in Claude Code, GitHub Copilot, OpenAI Codex, Cursor and other tools that support skills.
+- **No new connectors and no server.** bigbang uses the access your AI tool already has: your files, `git`, your shell, and any MCP servers you've connected (Confluence, Jira, Grafana, databases…).
+- **Standardized output.** Every project's knowledge base has the same layout, so assistants, people and (later) agents can work with any project the same way.
+- **Safe by default.** bigbang is read-only towards sources, reads database schemas only, redacts secrets, and asks before running commands.
+
+## The names
+
+bigbang borrows its vocabulary from cosmology. It's a little playful, and it maps to how the pieces fit together.
+
+| Name | What it is |
+|---|---|
+| **`T0.yaml`** | The project's configuration. Time doesn't exist before the big bang; T0 is where it starts. |
+| **`/bigbang`** | Creates the project's knowledge base and skill from its T0. |
+| **`/gravity`** | Keeps the knowledge base up to date as code, configs and tools change. It makes things that are floating around fall into place. |
+| **universe** | A self-hostable app where every project gets its own agent, all built on the knowledge bases. *(phase 2)* |
+
+## How it works
+
+```mermaid
+flowchart LR
+    sources["Git repos · CI/CD · Registries<br/>API specs and gateways · DB schemas<br/>Docs and wikis · Infrastructure · Monitoring"]
+    t0["T0.yaml"] --> bang["/bigbang"]
+    sources --> bang
+    bang --> kb["knowledgebase/"]
+    bang --> skill["skills/#lt;project#gt;/"]
+    skill --> tools["Claude Code · Copilot · Codex · Cursor"]
+    gravity["/gravity"] -. keeps current .-> kb
+    kb -. phase 2 .-> universe["universe: one agent per project"]
+```
+
+## Quick start
+
+### 1. Install the skills
+
+An `npx` installer is on the [roadmap](#roadmap). Until then, install by hand:
+
+```bash
+git clone https://github.com/<owner>/bigbang.git
+```
+
+Then copy **both** `bigbang/skills/bigbang/` and `bigbang/skills/gravity/` into your AI tool's skills folder, side by side, inside the repository where you'll run them. They work as a pair.
+
+| Tool | Project skills folder |
+|---|---|
+| Claude Code | `.claude/skills/` |
+| GitHub Copilot | `.github/skills/` |
+| OpenAI Codex | `.agents/skills/` |
+| Cursor | `.cursor/skills/` (also reads `.claude/skills/` and `.agents/skills/`) |
+| Others | Check your tool's docs for where it loads `SKILL.md` skills from |
+
+### 2. Describe your project in a T0.yaml
+
+Let bigbang draft one by scanning a folder that holds your project's repositories:
+
+```text
+/bigbang init ../my-project-repos
+```
+
+Or write one yourself. This is all a T0 needs:
+
+```yaml
+bigbang: 1
+project: My Project
+sources:
+  repos:
+    app: ../my-app
+```
+
+To go further, see the commented [template](skills/bigbang/T0.yaml) or the full [sample T0](projects/sample/T0.yaml).
+
+### 3. Bang
+
+```text
+/bigbang projects/my-project/T0.yaml
+```
+
+bigbang shows you what it will read and asks before it starts. When it finishes, ask your new assistant:
+
+```text
+/my-project how do I run this locally?
+/my-project in plain terms, what does this project do for our customers?
+```
+
+### 4. Keep it current
+
+```text
+/gravity my-project --check     # how far behind is the knowledge base?
+/gravity my-project             # update it
+```
+
+gravity finds what changed since the last run, in the sources and in the T0, and rewrites only the affected pages. It adds a plain-language entry to `changelog.md` describing what changed in the project. Notes your team adds to pages inside `<!-- human -->…<!-- /human -->` blocks are always kept.
+
+You don't have to remember to check. The project assistant notices when the knowledge base is behind its git sources, and says so at the start of its answer.
+
+## What you get
+
+Everything is written next to your `T0.yaml`:
+
+```text
+projects/my-project/
+├── T0.yaml
+├── knowledgebase/
+│   ├── index.md              start here: a map of every page
+│   ├── overview.md           purpose, users, tech stack
+│   ├── architecture.md       components, communication, main flows
+│   ├── components/<id>.md    one page per service or library
+│   ├── apis/<name>.md        endpoints, gateway routes, consumers
+│   ├── data/<name>.md        tables, ER diagram, migrations
+│   ├── build-and-deploy.md   pipelines, artifacts, environments
+│   ├── infrastructure.md     runtime, networking, managed services
+│   ├── operations.md         logs, dashboards, alerts, runbooks
+│   ├── development.md        local setup, tests, conventions
+│   ├── decisions.md          architecture decisions
+│   ├── glossary.md           project terms
+│   ├── sources.md            what was read, from where, at which revision
+│   ├── open-questions.md     what bigbang couldn't determine
+│   ├── changelog.md          what changed in the project, run by run, in plain language
+│   ├── manifest.json         machine-readable index
+│   └── html/                 optional static site for people
+├── skills/my-project/
+│   └── SKILL.md              the project assistant (also installed into your tool)
+└── .bigbang/                 what /gravity needs for incremental updates:
+    ├── state.json            revisions of every source at the last run
+    ├── provenance.json       which source files each page was built from
+    ├── T0.last.yaml          the T0 as of the last run
+    └── inventory/            file lists for local folders that aren't git repos
+```
+
+Commit the whole folder. Only `.bigbang/cache/` and `.bigbang/notes/` are git-ignored. Anyone who checks it out can use the assistant and run `/gravity`.
+
+Browse [`projects/sample/`](projects/sample/) to see the layout and page format. It is an illustrative skeleton for a fictional bookshop: the files, frontmatter and sections are real, but there's no content, because the sources are imaginary.
+
+## The T0.yaml
+
+A T0 lists a project's sources, grouped by kind. Artifacts **inside** repos are found automatically, so most projects only need `repos`. The other groups are for things that live outside the repos:
+- CI files;
+- Dockerfiles;
+- API specs;
+- migrations;
+- infrastructure as code;
+- docs.
+
+| Group | For |
+|---|---|
+| `repos` | Git repositories and local code folders |
+| `ci` | Shared pipeline libraries, external jobs |
+| `registries` | Packages and images: npm, Maven, PyPI, NuGet, Helm, OCI… |
+| `apis` | OpenAPI/AsyncAPI/GraphQL/proto specs, gateway configs (Kong, Apigee, AWS, NGINX, Envoy…) |
+| `databases` | Migrations, DDL, or a schema-only dump |
+| `docs` | Wikis, doc folders, ADRs, runbooks |
+| `infra` | Terraform, Helm, Kubernetes, Ansible, VM inventories |
+| `observability` | Alerts, dashboards, log searches, SLOs |
+| `other` | Anything else, described in `notes` |
+
+Each source's `from` says where to read it from:
+
+| `from` | Example |
+|---|---|
+| Local path | `../my-app` |
+| Git repo | `git@github.com:org/api.git` |
+| URL | `https://developer.example.com/openapi.yaml` |
+| Path inside another source | `api:db/migrations` |
+| MCP server | `mcp://confluence/spaces/PROJ` |
+| Package | `npm:@org/sdk`, `maven:com.org:client`, `oci:ghcr.io/org/app` |
+| Command output | `"$ kubectl get deploy -n shop -o yaml"` |
+
+The command form makes T0 open-ended: anything you can export from a command line can be a source.
+
+Secrets never go in T0. Write `${env:NAME}` and keep the value in an environment variable.
+
+**Editor support:** T0 has a [JSON Schema](skills/bigbang/t0.schema.json). Editors with YAML language support (VS Code, JetBrains) give autocomplete, hover help and error highlighting through the first line of the template:
+
+```yaml
+# yaml-language-server: $schema=../../skills/bigbang/t0.schema.json
+```
+
+## Using bigbang across a company: build your universe
+
+bigbang works on one project at a time, and a company has many. The intended setup is a single **hub repository** that holds every project's knowledge base:
+
+```text
+company-hub/
+├── .claude/skills/          bigbang, plus every generated project skill
+├── projects/
+│   ├── storefront/          T0.yaml, knowledgebase/, skills/storefront/
+│   ├── payments/            T0.yaml, knowledgebase/, skills/payments/
+│   └── data-platform/       ...
+└── universe/                phase 2: the self-hosted app
+```
+
+1. **Bang each project.** Each team writes a T0 for its project (`/bigbang init` gets them most of the way) and runs `/bigbang projects/<name>/T0.yaml` from the hub.
+2. **Commit to the hub.** Commit the knowledge bases and skills. Anyone who clones the hub gets an assistant for every project in their AI tool.
+3. **Keep it current.**
+   - Run `/gravity <project>` after changes, or `/gravity --all` for the whole hub. `/gravity --all --check` shows which projects are behind.
+   - To automate it, `/gravity schedule` prints a ready-made scheduled CI job for the hub that opens a pull request with the updates.
+4. **Phase 2.** The **universe** app runs on the hub. Every bang also creates an agent for that project. Anyone in the organization (engineering, product, business, support) can pick an agent from a list and chat with it in the browser, without installing an AI coding tool. Webhooks will let `/gravity` run automatically on every merge.
+
+The universe is self-hostable. A hosted universe and a knowledge base registry are planned later, as the way bigbang sustains itself.
+
+## Safety and privacy
+
+A knowledge base is shared widely, so bigbang is careful about what goes into it:
+
+- **Read-only.** It never writes, commits or pushes to the systems it reads.
+- **Schema only.** It never reads row data from databases.
+- **Redaction.** It redacts secrets (keys, tokens, passwords, connection strings) and skips `.env` files, private keys and credential files.
+- **Confirmation.** It shows every command before running it and asks first.
+- **Honesty.** It doesn't invent. Every fact is cited, and gaps go into `open-questions.md`.
+
+Details are in [`references/safety.md`](skills/bigbang/references/safety.md).
+
+## Roadmap
+
+**Phase 1: bigbang and gravity**
+- [x] T0 format, JSON Schema and template
+- [x] `/bigbang` skill (instructions, references, templates), drafted
+- [x] Sample project skeleton showing the output layout
+- [ ] First real end-to-end bang and gravity run on a public open-source project
+- [x] `/gravity` skill (change detection, page impact, changelog, freshness check, scheduling), drafted
+- [ ] `npx` installer that installs `/bigbang` and `/gravity` together
+- [ ] Claude Code plugin marketplace listing
+
+**Phase 2: the universe**
+- [ ] Self-hostable universe app: choose a project agent and chat with it
+- [ ] An agent generated with every bang
+- [ ] Webhooks that trigger `/gravity` automatically
+
+**Later**
+- [ ] Hosted universe
+- [ ] Knowledge base registry
+
+## Repository layout
+
+```text
+skills/bigbang/
+├── SKILL.md                  the /bigbang skill: entry point and steps
+├── T0.yaml                   T0 template
+├── t0.schema.json            T0 JSON Schema
+├── references/               details loaded step by step (sources, KB layout, safety, install…)
+└── templates/                project skill template, HTML site
+skills/gravity/
+├── SKILL.md                  the /gravity skill: usage and steps
+└── references/               change detection, page impact, scheduling
+projects/sample/              example T0 and the output layout (skeleton)
+```
+
+`universe/` will join in phase 2.
+
+## Contributing
+
+Contributions are very welcome. The project is young, so trying it on real projects and reporting back is one of the most useful things you can do.
+
+**Principles:**
+
+- **Works in any AI tool.** Skills are plain markdown instructions. Don't rely on one tool's features without a fallback.
+- **Standard output.** The knowledge base layout is a contract that skills, gravity and the universe depend on. Change it deliberately.
+- **Never invent.** Every fact needs a source.
+- **Safe by default.** New capabilities start read-only and ask before acting.
+
+**Good first contributions:**
+
+- Run `/bigbang` on a public repository and open an issue with what went wrong or felt slow.
+- Add detection rules for more ecosystems to [`references/sources.md`](skills/bigbang/references/sources.md).
+- Verify or extend the tool → skills folder table in [`references/install.md`](skills/bigbang/references/install.md).
+- Improve the HTML site in [`templates/html/`](skills/bigbang/templates/html/).
+
+**Changing T0:** update the [schema](skills/bigbang/t0.schema.json), the [template](skills/bigbang/T0.yaml) and the [sample](projects/sample/T0.yaml) together. Validate both T0 files against the schema with any JSON Schema (2020-12) validator.
+
+Open an issue to discuss bigger changes before sending a pull request. A fuller `CONTRIBUTING.md` and a Code of Conduct will follow.
+
+## License
+
+[Apache License 2.0](LICENSE)

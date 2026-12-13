@@ -1,0 +1,10 @@
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# bigbang working files (state.json and provenance.json ARE committed)
+**/.bigbang/cache/
+**/.bigbang/notes/

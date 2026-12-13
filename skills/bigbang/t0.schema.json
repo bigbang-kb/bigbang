@@ -1,0 +1,264 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "T0",
+  "description": "Configuration for one bigbang project. One T0.yaml = one project = one knowledge base = one project skill. Output (knowledgebase/ and skills/<slug>/) is written next to this file.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["bigbang", "project", "sources"],
+  "properties": {
+    "bigbang": {
+      "description": "T0 format version. Lets newer bigbang and gravity releases read older files.",
+      "const": 1
+    },
+    "project": {
+      "description": "The project this knowledge base is about. A plain string is shorthand for { name: <string> }.",
+      "oneOf": [
+        { "$ref": "#/$defs/projectName" },
+        { "$ref": "#/$defs/project" }
+      ]
+    },
+    "glossary": {
+      "description": "Terms specific to this project that an AI would otherwise guess wrong. term: meaning.",
+      "type": "object",
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "sources": {
+      "description": "Where bigbang reads from, grouped by kind. Artifacts inside repos (CI files, Dockerfiles, API specs, migrations, IaC, docs) are found automatically, so the other groups are only for things that live outside the repos. Each entry is <id>: <from> or <id>: { from: ..., ... }. Ids must be unique across all groups; the knowledge base and gravity use them to cite and track sources.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "repos": {
+          "description": "Git repositories or local code folders.",
+          "$ref": "#/$defs/sourceGroup"
+        },
+        "ci": {
+          "description": "CI/CD pipelines that live outside the repos: shared pipeline libraries, Jenkins jobs, deployment tools.",
+          "$ref": "#/$defs/sourceGroup"
+        },
+        "registries": {
+          "description": "Packages and images this project publishes or depends on, e.g. npm:@acme/sdk, maven:com.acme:client, pypi:acme-client, oci:ghcr.io/acme/app.",
+          "$ref": "#/$defs/sourceGroup"
+        },
+        "apis": {
+          "description": "API specs (OpenAPI, AsyncAPI, GraphQL, protobuf) and API gateway configs (Kong, Apigee, AWS API Gateway, Azure APIM, NGINX, Envoy).",
+          "$ref": "#/$defs/sourceGroup"
+        },
+        "databases": {
+          "description": "Database schemas: migration folders, DDL dumps, or a command that prints the schema. Schema only, never row data.",
+          "$ref": "#/$defs/sourceGroup"
+        },
+        "docs": {
+          "description": "Documentation: markdown folders, wikis (Confluence, Notion), ADRs, runbooks, doc sites.",
+          "$ref": "#/$defs/sourceGroup"
+        },
+        "infra": {
+          "description": "Infrastructure: Terraform, Helm, Kubernetes manifests, Ansible, VM inventories, cloud resource listings.",
+          "$ref": "#/$defs/sourceGroup"
+        },
+        "observability": {
+          "description": "Logging, monitoring and alerting: Splunk saved searches, Grafana dashboards, alert rules, SLOs.",
+          "$ref": "#/$defs/sourceGroup"
+        },
+        "other": {
+          "description": "Anything else. Say what it is in notes.",
+          "$ref": "#/$defs/sourceGroup"
+        }
+      }
+    },
+    "knowledgebase": {
+      "description": "How the knowledge base is built. Its folder layout is fixed by bigbang so every project's KB looks the same.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "depth": {
+          "description": "quick: a first pass in minutes, good for trying bigbang out. standard: the normal run. deep: reads everything, slowest.",
+          "enum": ["quick", "standard", "deep"],
+          "default": "standard"
+        },
+        "diagrams": {
+          "description": "Draw architecture and flow diagrams as Mermaid, or none.",
+          "enum": ["mermaid", "none"],
+          "default": "mermaid"
+        },
+        "html": {
+          "description": "Also build a static HTML site from the knowledge base for people to browse.",
+          "type": "boolean",
+          "default": false
+        }
+      }
+    },
+    "assistant": {
+      "description": "The project skill bigbang generates at skills/<slug>/ next to this file (and, in phase 2, the project's universe agent).",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "description": "Skill name, used as the command (e.g. /sample). Defaults to the project slug.",
+          "$ref": "#/$defs/slug"
+        },
+        "persona": {
+          "description": "How the assistant should behave and sound.",
+          "type": "string",
+          "minLength": 1
+        },
+        "install": {
+          "description": "Also install the skill into the skills folder of the AI tool running bigbang (e.g. .claude/skills/ in Claude Code). If the tool can't be detected or has no skills folder, bigbang prints how to install it by hand.",
+          "type": "boolean",
+          "default": true
+        }
+      }
+    },
+    "gravity": {
+      "description": "How /gravity keeps the knowledge base up to date.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "triggers": {
+          "description": "manual: you run /gravity. schedule: run on the cron in schedule; /gravity prints the job to set up (a hub CI job, cron or Task Scheduler) and never creates it itself. Whether the KB is behind is always checked by the project skill, whatever the trigger. Webhooks arrive in phase 2.",
+          "type": "array",
+          "items": { "enum": ["manual", "schedule"] },
+          "uniqueItems": true,
+          "default": ["manual"]
+        },
+        "schedule": {
+          "description": "Cron expression used when triggers includes schedule, e.g. \"0 6 * * 1-5\".",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "if": {
+        "properties": { "triggers": { "contains": { "const": "schedule" } } },
+        "required": ["triggers"]
+      },
+      "then": { "required": ["schedule"] }
+    },
+    "safety": {
+      "description": "Guards for what goes into a knowledge base that many people and agents will read.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "redact_secrets": {
+          "description": "Scrub tokens, keys, passwords and connection strings found in sources.",
+          "type": "boolean",
+          "default": true
+        },
+        "commands": {
+          "description": "What to do with \"$ <command>\" sources. ask: confirm each command before running it. allow: run without asking. deny: skip them.",
+          "enum": ["ask", "allow", "deny"],
+          "default": "ask"
+        },
+        "exclude": {
+          "description": "Glob patterns never read from any source, added to bigbang's built-in defaults (.env files, keys, certificates, dependency and build folders).",
+          "$ref": "#/$defs/globs"
+        }
+      }
+    },
+    "extends": {
+      "description": "Reserved: path to a shared base T0 (org-wide sources such as a common API gateway or CI templates). Not used yet.",
+      "type": "string"
+    },
+    "universe": {
+      "description": "Reserved for phase 2 (the universe app and its project agent). Ignored by phase-1 bigbang.",
+      "type": "object"
+    }
+  },
+  "$defs": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "projectName": {
+      "description": "Project name. The slug (folder, skill and command name) is derived by lowercasing it and replacing anything other than letters and digits with '-'.",
+      "type": "string",
+      "minLength": 1
+    },
+    "project": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "$ref": "#/$defs/projectName" },
+        "slug": {
+          "description": "Override the derived slug.",
+          "$ref": "#/$defs/slug"
+        },
+        "description": {
+          "description": "2 to 5 sentences: what the project does, for whom, and the main technologies. The most useful field for the AI.",
+          "type": "string",
+          "minLength": 1
+        },
+        "team": { "type": "string" },
+        "owners": {
+          "description": "People or groups responsible for the project.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "links": {
+          "description": "Useful links: tracker, chat channel, dashboards, on-call. name: url-or-text.",
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
+    "globs": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "from": {
+      "description": "Where to read from. Local path (./x, ../x, C:/x, /x), git URL (git@..., https://..., ...git), other https:// URL, path inside another source (<id>:<path>), MCP resource (mcp://<server>/<resource>), package (npm:, maven:, pypi:, nuget:, oci:, helm:), or a command whose output is the artifact (\"$ <command>\"). Use ${env:NAME} for secrets; never put them in T0.",
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "oneOf": [
+        { "$ref": "#/$defs/from" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["from"],
+          "properties": {
+            "from": { "$ref": "#/$defs/from" },
+            "ref": {
+              "description": "Git branch, tag or commit. Defaults to the repo's default branch.",
+              "type": "string",
+              "minLength": 1
+            },
+            "include": {
+              "description": "Only read paths matching these globs.",
+              "$ref": "#/$defs/globs"
+            },
+            "exclude": {
+              "description": "Skip paths matching these globs.",
+              "$ref": "#/$defs/globs"
+            },
+            "type": {
+              "description": "Optional hint when auto-detection could get it wrong, e.g. jenkins, kong, flyway, postgres, splunk, terraform.",
+              "type": "string",
+              "minLength": 1
+            },
+            "env": {
+              "description": "Environment this source describes, e.g. dev, staging, prod.",
+              "type": "string",
+              "minLength": 1
+            },
+            "notes": {
+              "description": "Anything the AI should know about this source: status, ownership, what it is the source of truth for.",
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        }
+      ]
+    },
+    "sourceGroup": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "description": "Source id: lowercase letters, digits, '-' and '_'.",
+        "pattern": "^[a-z0-9][a-z0-9_-]*$"
+      },
+      "additionalProperties": { "$ref": "#/$defs/source" }
+    }
+  }
+}
