@@ -7,4 +7,5 @@ Thumbs.db
 
 # bigbang working files (state.json and provenance.json ARE committed)
 **/.bigbang/cache/
+.bigbang-cache/
 **/.bigbang/notes/

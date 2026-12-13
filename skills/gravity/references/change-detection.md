@@ -60,10 +60,11 @@ With `--only <id>`, check only that source, plus sources that refer to it throug
 
 1. **Cheap check:** `git ls-remote <from> <ref>`, or `HEAD` without a ref. The same SHA as the recorded `revision` means unchanged; stop here for this source. This is all `--check` does: report "new commits", without a count.
 2. **Get the new revision:**
-   - if `.bigbang/cache/<id>/` exists: `git -C .bigbang/cache/<id> fetch --depth 1 origin <ref>`, then check it out;
+   - find the clone: the source's `cache` folder from `state.json`, under the cache root (`BIGBANG_CACHE`, else `<hub>/.bigbang-cache/`, else `<root>/.bigbang/cache/`; see "Where fetched material goes" in `<bigbang>/references/sources.md`);
+   - if it exists: `git -C <clone> fetch --depth 1 origin <ref>`, then check it out. It may be shared with other projects and sit at another commit: that's fine, since everything below works by SHA;
    - otherwise, clone it as bigbang does.
-3. **Get the old revision for the diff:** `git -C .bigbang/cache/<id> fetch --depth 1 origin <old-sha>`. GitHub, GitLab and Bitbucket allow fetching a reachable commit by SHA.
-4. **List the changes:** `git -C .bigbang/cache/<id> diff --name-status <old-sha> <new-sha>`, which gives A/M/D/R lines. Treat a rename (R) as a delete plus an add.
+3. **Get the old revision for the diff:** `git -C <clone> fetch --depth 1 origin <old-sha>`. GitHub, GitLab and Bitbucket allow fetching a reachable commit by SHA.
+4. **List the changes:** `git -C <clone> diff --name-status <old-sha> <new-sha>`, which gives A/M/D/R lines. Treat a rename (R) as a delete plus an add.
 5. **Fallback:** if the old commit can't be fetched (history rewritten, force-pushed, server refuses), treat the source as changed as a whole. Compare every file cited in `provenance.json` by hash, and re-survey the source for new material.
 
 ### `local-git` (a local folder inside a git work tree)
@@ -95,7 +96,17 @@ Request it again: with `If-None-Match`/`If-Modified-Since` if the recorded revis
 
 ### `mcp`
 
-Read the same resource(s) again and hash the snapshot. A different hash means **changed as a whole**. If the server isn't connected, report "not checked: MCP server `<server>` not connected"; this doesn't count as a change.
+**A wiki space read by page tree** (it has a page list in `.bigbang/inventory/<id>.json`):
+1. List the tree again: titles, paths, ids, versions. Apply `include`/`exclude`.
+2. Compare with the inventory:
+   - **a read page with a new version:** modified. Re-read it.
+   - **a read page that is gone:** deleted.
+   - **a moved or renamed page (same id, new path):** treat as a rename, i.e. delete plus add.
+   - **a new page:** decide relevance as bigbang does ("Large docs sources" in `<bigbang>/references/sources.md`). If relevant and within the depth's cap, read it: it is added. Otherwise record it as skipped.
+   - **a skipped page that changed:** ignore it, unless its new title makes it relevant.
+3. The result is a normal file list (added, modified, deleted) with page paths as file paths, so impact works as for git sources.
+
+**Any other MCP resource:** read the same resource(s) again and hash the snapshot. A different hash means **changed as a whole**. If the server isn't connected, report "not checked: MCP server `<server>` not connected"; this doesn't count as a change.
 
 ### `package`
 

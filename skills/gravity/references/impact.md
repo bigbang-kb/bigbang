@@ -43,7 +43,7 @@ Ignore files that only change formatting, lock files, or generated output.
 
 ## 3. Sources changed as a whole
 
-For URL, MCP, package and command sources, and for git sources whose old commit couldn't be fetched: mark **update** for every page whose frontmatter `sources` list contains the source id.
+For URL, MCP (other than wiki spaces read by page tree, which give file lists), package and command sources, and for git sources whose old commit couldn't be fetched: mark **update** for every page whose frontmatter `sources` list contains the source id.
 
 ## 4. Changes to the T0
 

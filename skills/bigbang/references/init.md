@@ -1,16 +1,23 @@
 # /bigbang init
 
-Drafts a T0.yaml by scanning local folders, or from a list of repos on a git host, so trying bigbang takes two commands: `/bigbang init` and then `/bigbang <name>`.
+Drafts a T0.yaml so trying bigbang takes two commands: `/bigbang init` and then `/bigbang <name>`. It can start from local folders, from the list of repos on a git host, or from a project's wiki page.
 
 ## Input
 
 ```
-/bigbang init [folder | project-url] [--name <Project Name>]
+/bigbang init [folder | project-url | wiki-page] [--name <Project Name>] [--pages <n>]
 ```
 
 - `folder` defaults to the current folder.
 - `project-url` is a project, org or group on a git host, e.g. `https://git.example.com/projects/KEY` or `https://github.com/<org>`. See "From a project URL" below.
-- `--name` defaults to the name inferred in step 3.
+- `wiki-page` is a page that describes the project: `mcp://<server>/<page>` (e.g. `mcp://wiki/spaces/KEY/pages/Overview`), or a page URL your tools can read. See "From a wiki page" below.
+- `--name` defaults to the name inferred in step 3 (or from the URL or page).
+- `--pages` caps how many wiki pages are read in full (default 20). It applies only to a wiki page.
+
+**Which one is it?**
+- `mcp://…` is a wiki page.
+- A URL is a project URL if it names a project, org or group on a git host. Any other URL is a wiki page; if unsure, ask.
+- Anything else is a folder.
 
 ## Steps
 
@@ -57,7 +64,38 @@ When the input is a project, org or group URL:
 3. **Name:** `--name`, else the project or org name. **Description:** leave a TODO comment, since nothing was read yet.
 4. Continue at step 5 above.
 
+## From a wiki page
+
+Many teams keep an overview page that lists their repos, environments, log and monitoring links, owners and key terms. When the input is such a page:
+
+1. **Read the page** in full, through the MCP server or by fetching the URL.
+2. **List the titles** of the page tree under it. Don't read those pages yet.
+3. **Read up to `--pages` pages** (default 20) in full:
+   - pages the start page links to directly;
+   - pages in its tree whose titles suggest T0 material: architecture, components, repositories, environments, infrastructure, deployment, monitoring, logging, alerts, batch or schedules, runbooks, contacts, team, glossary.
+4. **Draft the T0** from what the pages say, and only from that:
+
+   | On the pages | In the T0 |
+   |---|---|
+   | Project name, purpose, team, owners, chat and tracker links | `project` |
+   | Links to repos, or to a whole project or org on a git host | `sources.project`; a project or org link becomes a collection, with its repos listed as in "From a project URL" |
+   | Links to other teams' libraries or platforms the project uses | `sources.shared` |
+   | The start page and its wiki space | `sources.docs`, as `mcp://…` or the page URL. Use the space, with an `include` for the project's part of it when the space is shared with other projects. |
+   | Environment names, data centres or regions | `environments` |
+   | Log, monitoring, dashboard and ticket links, per environment where stated | `live`, with `urls` per environment. Add `via: mcp://<server>` only when a matching MCP server is connected; otherwise leave `via` as a comment. |
+   | Facts about how things fit together that no repo would hold, e.g. how traffic flows, where schedules are kept | `conventions` |
+   | Defined terms and acronyms | `glossary` |
+
+5. **Mark where each value came from** with a comment, e.g. `# from wiki: Payments / Environments`, so the user can check it. Wiki pages go stale.
+6. **Check repo links cheaply:** list the project's repos, or `git ls-remote` a single repo. Comment out links that don't resolve, with the reason.
+7. **Continue at step 5** of the steps above. In the summary, list the pages read, and the number of pages in the tree that were not read.
+
+**Rules for this mode:**
+- **Use only what the pages state.** Leave a section commented out rather than guess.
+- **Never copy secrets.** Pages sometimes hold passwords, tokens or connection strings. Skip them, and tell the user which page has one, so they can remove it.
+- **Personal data:** take only the team, owner and contact names and channels the page gives for the project.
+
 ## Don't
 
-- Don't clone anything, call MCP servers (other than listing repos for a project URL) or run `$ commands` during init.
-- Don't guess sources outside what you scanned, such as wikis, shared libraries or live systems. Leave `shared`, `docs` and `live` as commented examples, so the user adds them.
+- Don't clone anything or run `$ commands` during init. The only remote calls are listing a project's repos, `git ls-remote` on repo links, and reading the wiki pages described above.
+- Don't guess sources that weren't found, such as wikis, shared libraries or live systems. Leave `shared`, `docs` and `live` as commented examples, so the user adds them.

@@ -8,7 +8,7 @@ Every source sits in one of three sections of `sources`. The section says how th
 |---|---|---|---|
 | `project` | This project's own material, wherever it is stored. That includes its configuration kept in another team's repository, e.g. gateway routes or access policies. | At `knowledgebase.depth` | Component, API, data, build-and-deploy, infrastructure, security pages |
 | `shared` | Other teams' libraries and platforms this project uses or is configured in. | `quick` unless the source sets `depth`. Only what this project uses: the version it depends on, the parts of the API it calls, the settings it configures, the conventions it imposes (log format, auth headers). | `platforms.md`, and short mentions on the pages of the components that use it. No component pages. |
-| `docs` | Written documentation: wiki spaces and pages, design documents, ADRs, runbooks. | At `knowledgebase.depth`, wiki spaces by page tree | Overview, decisions, operations and wherever they add facts. **Where docs and code disagree, the code wins**: state the code's version and add the conflict to `open-questions.md`. |
+| `docs` | Written documentation: wiki spaces and pages, design documents, ADRs, runbooks. | At `knowledgebase.depth`. Large wiki spaces: tree first, then relevant pages (see "Large docs sources") | Overview, decisions, operations and wherever they add facts. **Where docs and code disagree, the code wins**: state the code's version and add the conflict to `open-questions.md`. |
 
 ## Collections
 
@@ -43,17 +43,50 @@ If you can't tell whether a URL names one repo or many, ask in the run plan.
 
 Record the expansion in `state.collections.<id>` (format in `knowledgebase.md`), so `/gravity` can see repos being added, archived, removed or renamed.
 
+## Where fetched material goes: the cache
+
+Remote material (clones and snapshots) goes into **the cache**. Local paths are always read in place and never copied.
+
+**Where the cache is**, first match wins:
+
+1. **`BIGBANG_CACHE`** environment variable, if set: an absolute path. Use it to keep clones on another disk or outside the repository. It is a per-machine choice, so it is never in T0.
+2. **In a hub** (the T0 is at `<hub>/projects/<slug>/T0.yaml`): `<hub>/.bigbang-cache/`, shared by every project in the hub.
+3. **Otherwise:** `<root>/.bigbang/cache/`.
+
+**Layout:**
+
+```
+<cache>/
+  .gitignore                          contains "*", so the cache never gets committed
+  git/<host>/<repo path>@<ref>/       one shallow clone per repo and ref, shared by all projects
+                                      e.g. git/git.example.com/projects/PAY/repos/pay-api@main/
+  snapshots/<slug>/<id>/              MCP, URL, package and command output, per project
+```
+
+- **Git clones are keyed by repo and ref, not by source id,** so a library used by ten projects is cloned once. Use the default branch's name for `@<ref>` when no `ref` is set, or `@HEAD` if it isn't known yet.
+- **Snapshots stay per project,** because the same wiki space or command can be read differently by different projects.
+- `<cache:id>` below means a source's folder in the cache. Record it in `state.json` as `cache`, relative to the cache root, e.g. `"cache": "git/github.com/example-bookshop/storefront@main"`. `/gravity` uses it to find the clone again.
+
+**Sharing a clone is safe** because everything is pinned to commit SHAs:
+- each project records the commit it read;
+- gravity diffs by SHA (`<old-sha>..<new-sha>`), not by "what the clone had last time";
+- if another project's run moved the clone to a newer commit, fetch and check out what you need.
+
+Don't run two bigbang or gravity runs on the same clone at the same time. `/gravity --all` runs projects one after another.
+
+**Deleting the cache is always safe.** Anything missing is cloned or fetched again on the next run. Write `<cache>/.gitignore` with `*` when creating the cache, so it never gets committed, wherever it is.
+
 ## Resolving `from`
 
 A source is either `<id>: <from>` or `<id>: { from: ..., <options> }`. Collections are expanded first (above); each expanded repo is then read like any other source. Work out the form of `from` by checking these rules **in order**:
 
 | # | `from` looks like | Form | How to read it |
 |---|---|---|---|
-| 1 | Starts with `$ ` | command | Run it in a shell from `<root>`, subject to `safety.commands`. Save stdout to `.bigbang/cache/<id>/output.txt`; for clearly structured output, use `output.json` or `output.yaml` instead. A non-zero exit means the source failed; keep stderr for the failure reason. |
-| 2 | Starts with `mcp://` | MCP | `mcp://<server>/<resource-path>`. Use the matching MCP server your tool has connected (match `<server>` loosely against server names). Read the resource(s) and save each as markdown or JSON under `.bigbang/cache/<id>/`. No such server means the source failed with the reason "MCP server `<server>` not connected". |
-| 3 | `git@…`, `ssh://…`, ends in `.git`, or `https://` on a known git host (`github.com`, `gitlab.com`, `bitbucket.org`, or a host path containing `/scm/` or `/git/`) | git | `git clone --depth 1 [--branch <ref>] <from> .bigbang/cache/<id>`. If `ref` is a commit SHA, clone without `--depth`, then `git checkout <sha>`. Revision: `git rev-parse HEAD`. Use the user's existing git credentials; never ask for or store them. |
-| 4 | Starts with `http://` or `https://` (other) | URL | Fetch it and save it under `.bigbang/cache/<id>/`, keeping the file name or using `page.html`/`page.md`. Revision: ETag or Last-Modified if present, else a hash of the content. |
-| 5 | `npm:`, `maven:`, `pypi:`, `nuget:`, `helm:`, `oci:`, `go:`, `cargo:`, `gem:` prefix | package | Look up the package's metadata: latest versions, release dates, description, repository link, README if available. Use the registry's public API or CLI, or an MCP server. For `oci:`, list recent tags and read the image config/labels if accessible. Save a summary to `.bigbang/cache/<id>/package.md`. A private registry the user's tools can't reach means the source failed. |
+| 1 | Starts with `$ ` | command | Run it in a shell from `<root>`, subject to `safety.commands`. Save stdout to `<cache:id>/output.txt`; for clearly structured output, use `output.json` or `output.yaml` instead. A non-zero exit means the source failed; keep stderr for the failure reason. |
+| 2 | Starts with `mcp://` | MCP | `mcp://<server>/<resource-path>`. Use the matching MCP server your tool has connected (match `<server>` loosely against server names). Read the resource(s) and save each as markdown or JSON under `<cache:id>/`. For a wiki space or page tree, follow "Large docs sources" below. No such server means the source failed with the reason "MCP server `<server>` not connected". |
+| 3 | `git@…`, `ssh://…`, ends in `.git`, or `https://` on a known git host (`github.com`, `gitlab.com`, `bitbucket.org`, or a host path containing `/scm/` or `/git/`) | git | If `<cache:id>` already exists (another project cloned it), `git -C <cache:id> fetch --depth 1 origin <ref>` and check it out. Otherwise `git clone --depth 1 [--branch <ref>] <from> <cache:id>`. If `ref` is a commit SHA, fetch that commit and `git checkout <sha>`. Revision: `git rev-parse HEAD`. Use the user's existing git credentials; never ask for or store them. |
+| 4 | Starts with `http://` or `https://` (other) | URL | Fetch it and save it under `<cache:id>/`, keeping the file name or using `page.html`/`page.md`. Revision: ETag or Last-Modified if present, else a hash of the content. |
+| 5 | `npm:`, `maven:`, `pypi:`, `nuget:`, `helm:`, `oci:`, `go:`, `cargo:`, `gem:` prefix | package | Look up the package's metadata: latest versions, release dates, description, repository link, README if available. Use the registry's public API or CLI, or an MCP server. For `oci:`, list recent tags and read the image config/labels if accessible. Save a summary to `<cache:id>/package.md`. A private registry the user's tools can't reach means the source failed. |
 | 6 | `<id>:<path>`, where the part before the first `:` is a source id in this T0 | inner path | Read `<path>` inside the referenced source, after it has been acquired. Acquire referenced sources first. Revision: the referenced source's revision. |
 | 7 | Anything else | local path | Relative to `<root>`; absolute paths are allowed. A folder or a file. Read in place; don't copy into the cache. **Inside a git work tree** (kind `local-git`): the revision is `git rev-parse HEAD`, plus a `-dirty` suffix if `git status --porcelain` is non-empty. **Otherwise** (kind `local`): the revision is a content hash (see below), and you also write `.bigbang/inventory/<id>.json` (format in `knowledgebase.md`). |
 
@@ -69,6 +102,27 @@ Rule 6 is checked before rule 7 but after the URL rules, so `C:/path` (drive let
 - **`depth`** overrides `knowledgebase.depth` for this source.
 - **`notes`** is the T0 author's guidance and corrections. Treat it as true; it overrides anything you inferred. Cite it as `[T0:sources.<section>.<id>.notes]`; for a repo from a collection, `[T0:sources.<section>.<collection>.per_repo.<key>.notes]` or the collection's own notes.
 - **`conventions`** (top level) are facts no source contains. Treat them as true and cite them as `[T0:conventions.<n>]`, numbered from 1 in the resolved T0.
+
+### Large docs sources (wiki spaces)
+
+A wiki space can hold thousands of pages: architecture and runbooks, but also meeting notes, retros, other teams' pages and pages abandoned years ago. Don't read them all.
+
+1. **List the tree first.** Get every page's title, path (its ancestors), id, last-modified date and version. Through an MCP server this is cheap even for thousands of pages. Apply the source's `include`/`exclude`, which match page paths, e.g. `"Payments/Operations/**"`, `"**/Meeting notes/**"`.
+2. **Pick the relevant pages** by title and path, up to the cap for the source's depth:
+
+   | Depth | Pages read |
+   |---|---|
+   | `quick` | about 20 |
+   | `standard` | about 100 |
+   | `deep` | every relevant page |
+
+   - **Relevant:** pages about the project's purpose, components and APIs, architecture and design, data, environments and infrastructure, deployment and release, operations (monitoring, alerts, runbooks, batch schedules, on-call), decisions, processes and business rules, glossaries.
+   - **Not relevant:** meeting notes, retros, sprint pages, personal pages, templates, archived sections, and pages not modified for several years unless their title marks them as reference (e.g. "Architecture").
+   - When the cap cuts relevant pages, prefer overview pages, then pages linked from them, then the most recently modified.
+3. **Read the chosen pages** and save each as markdown in `<cache:id>/`, named after its path.
+4. **Record what you read and skipped** in `.bigbang/inventory/<id>.json` (format in `knowledgebase.md`), with each page's id, version and whether it was read. `sources.md` in the KB lists the counts and the main skipped sections, so gaps are visible and a team can steer with `include`.
+
+The same approach applies to any docs source too big to read whole: a large docs folder, a SharePoint site, a Google Drive folder.
 
 ### Content hash (non-git sources)
 

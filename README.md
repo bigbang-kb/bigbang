@@ -87,11 +87,15 @@ The bigbang clone is only where you copy the skills from. Your T0s, knowledge ba
 
 ### 2. Describe your project in a T0.yaml
 
-Let bigbang draft one by scanning a folder that holds your project's repositories:
+Let bigbang draft one from wherever your project is best described:
 
 ```text
-/bigbang init ../my-project-repos
+/bigbang init ../my-project-repos                            # a folder with your cloned repos
+/bigbang init https://git.example.com/projects/PROJ          # a whole project or org on your git host
+/bigbang init mcp://wiki/spaces/PROJ/pages/Project Overview  # the project's wiki page (or its URL)
 ```
+
+From a wiki page, it reads that page and up to 20 related pages (`--pages` changes that). It drafts the repos, environments, log and monitoring links and owners from them, and marks every value with the page it came from, so you can check it.
 
 Or write one yourself. This is all a T0 needs:
 
@@ -162,10 +166,19 @@ projects/my-project/
     ├── state.json            revisions of every source (and every repo of a collection) at the last run
     ├── provenance.json       which source files each page was built from
     ├── T0.last.yaml          the T0 as of the last run
-    └── inventory/            file lists for local folders that aren't git repos
+    └── inventory/            file lists for local folders that aren't git repos, and pages read from wikis
 ```
 
-Commit the whole folder. Only `.bigbang/cache/` and `.bigbang/notes/` are git-ignored. Anyone who checks it out can use the assistant and run `/gravity`.
+Commit the whole folder. Only `.bigbang/notes/` is git-ignored. Anyone who checks it out can use the assistant and run `/gravity`.
+
+**Where clones go.** Repositories and wiki pages that bigbang fetches go into a cache that is never committed:
+- In a hub, that is one shared `.bigbang-cache/` at the hub root, so a repo used by several projects is cloned once.
+- Outside a hub, it is `.bigbang/cache/` in the project.
+- Set `BIGBANG_CACHE` to put it anywhere else, e.g. a larger disk.
+
+Clones are shallow (latest commit only). Deleting the cache is always safe; the next run fetches what it needs.
+
+**Big wikis.** bigbang lists a wiki space's page titles first, then reads only the pages relevant to the project: about 20 at `quick` depth and 100 at `standard`. It skips meeting notes, retros and long-abandoned pages, and records what it read and skipped. `include`/`exclude` on page paths let you steer it.
 
 Browse [`projects/sample/`](projects/sample/) to see the layout and page format. It is an illustrative skeleton for a fictional bookshop: the files, frontmatter and sections are real, but there's no content, because the sources are imaginary.
 
@@ -232,6 +245,7 @@ bigbang works on one project at a time, and a company has many. The intended set
 ```text
 company-hub/
 ├── .claude/skills/          bigbang and gravity, plus every generated project skill
+├── .bigbang-cache/          shared clones and snapshots (never committed)
 ├── projects/
 │   ├── T0.base.yaml         what every project shares (optional)
 │   ├── storefront/          T0.yaml, knowledgebase/, skills/storefront/

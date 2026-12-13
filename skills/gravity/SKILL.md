@@ -59,7 +59,7 @@ Follow `references/change-detection.md` § T0. Compare the resolved T0 with `.bi
 Follow `references/change-detection.md` § Collections, then § Sources. Re-listing collections finds repos that were added, archived, removed or renamed. For each source you get either:
 - **unchanged**;
 - **lists of files** added, modified and deleted; or
-- **changed as a whole**: URL, MCP, package and command sources, which can't list files.
+- **changed as a whole**: URL, MCP, package and command sources, which can't list files. Wiki spaces read by page tree are the exception: they give page lists like files.
 
 **With `--check`:** stop here. Show a table of source | last revision | now | status (up to date / N commits behind / changed / not checked, with the reason). Lead with one plain sentence, e.g. "The Sample knowledge base is behind in 2 of 19 sources; run `/gravity sample` to update it."
 

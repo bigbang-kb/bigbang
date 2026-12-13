@@ -39,7 +39,7 @@ The text after `/bigbang` decides what to do:
 | Input | Action |
 |---|---|
 | A path ending in `.yaml` or `.yml` | Bang that T0. |
-| `init [folder]` | Draft a T0 by scanning `folder` (default: current folder). Follow `references/init.md`. |
+| `init [folder \| project-url \| wiki-page]` | Draft a T0 by scanning a folder (default: current folder), listing a git host project's repos, or reading a project's wiki page. Follow `references/init.md`. |
 | A name, e.g. `sample` | Find `projects/<name>/T0.yaml` in the hub (see "Finding the hub" below). If it doesn't exist, offer to run init for that name. |
 | Nothing | Use `./T0.yaml` if it exists. Otherwise find the hub, list every `projects/*/T0.yaml` in it and ask which one. If there are none, offer init. |
 
@@ -56,7 +56,7 @@ The text after `/bigbang` decides what to do:
 5. **Restore the human notes.** Put each human block back into the same page and section, if they still exist. List any block that couldn't be placed.
 6. **Restore the changelog.** Put the saved changelog entries back below the new bang entry.
 
-**If `.bigbang/state.json` exists with `"status": "in-progress"`**, a previous run was interrupted. Offer to resume from the first step not listed in `completed_steps`, reusing `.bigbang/cache/` and `.bigbang/notes/`.
+**If `.bigbang/state.json` exists with `"status": "in-progress"`**, a previous run was interrupted. Offer to resume from the first step not listed in `completed_steps`, reusing the cache and `.bigbang/notes/`.
 
 **If it says `"status": "updating"`**, a `/gravity` run was interrupted. The knowledge base is intact, so suggest running `/gravity` again rather than a new bang.
 
@@ -119,7 +119,8 @@ Follow `references/sources.md` and `references/safety.md`.
   - git: the commit SHA;
   - a local path inside a git work tree: its HEAD SHA;
   - anything else: a content hash, or the fetch time plus ETag.
-- Remote material goes into `<root>/.bigbang/cache/<id>/`. Local paths are read in place.
+- Remote material goes into the cache: `BIGBANG_CACHE` if set, else `<hub>/.bigbang-cache/` in a hub, else `<root>/.bigbang/cache/`. Git clones there are shared between projects ("Where fetched material goes" in `references/sources.md`). Record each source's cache folder in `state.json`. Local paths are read in place.
+- Large wiki spaces are read tree first, then by relevance ("Large docs sources" in `references/sources.md`). For those, also write `.bigbang/inventory/<id>.json` with the pages read and skipped.
 - For a local source that is **not** in a git work tree, also write `.bigbang/inventory/<id>.json`, so `/gravity` can see which files changed.
 - Collections: record the expanded repo list in `state.collections.<id>` (format in `references/knowledgebase.md`).
 - **A source that fails is recorded and skipped; the run continues.** Failures include a clone error, missing MCP server, denied command or HTTP error. Record the reason in `state.json` and say it in `sources.md` and `open-questions.md`. Stop the run only if every source failed.
@@ -181,7 +182,7 @@ Only if `knowledgebase.html` is true: follow `references/html.md` and write `<ro
    - the number of open questions;
    - where the skill was installed and how to call it (`/<slug>`);
    - that `/gravity` keeps the KB current, and `/gravity <slug> --check` shows whether it is behind;
-   - that the folder is ready to commit, except `.bigbang/cache/` and `.bigbang/notes/`, which are git-ignored.
+   - that the folder is ready to commit, except `.bigbang/notes/` and the cache, which are git-ignored.
 
 ## Rules that apply throughout
 

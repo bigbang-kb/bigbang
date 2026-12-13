@@ -367,13 +367,17 @@ Written last. The format:
                          with the base merged in, when it uses extends);
                          /gravity diffs T0 against it                   committed
   inventory/<id>.json    file list with hashes, for local sources
-                         that are not in a git work tree                committed
+                         that are not in a git work tree, and the page
+                         list of wiki spaces read by page tree          committed
   .gitignore             contains: cache/ and notes/
-  cache/                 clones and snapshots                           not committed
+  cache/                 clones and snapshots, only when the project
+                         is not in a hub and BIGBANG_CACHE is not set   not committed
   notes/                 working notes                                  not committed
 ```
 
-The committed files are all `/gravity` needs. Anyone who checks out the project folder can run it, on any machine.
+In a hub, clones and snapshots go into the shared `<hub>/.bigbang-cache/` instead, or wherever `BIGBANG_CACHE` points ("Where fetched material goes" in `sources.md`).
+
+The committed files are all `/gravity` needs. Anyone who checks out the project folder can run it, on any machine. The cache is filled again as needed.
 
 **inventory/\<id\>.json.** Every file read from the source after excludes, with its hash:
 
@@ -384,6 +388,19 @@ The committed files are all `/gravity` needs. Anyone who checks out the project 
   "files": {
     "adr/0001-split-services.md": "sha256:…",
     "runbooks/orders-queue-backlog.md": "sha256:…"
+  }
+}
+```
+
+**For a wiki space read by page tree,** the inventory lists every page in the tree after `include`/`exclude`, read or not, so `/gravity` can tell new pages from known skipped ones:
+
+```json
+{
+  "source": "wiki",
+  "revision": "sha256:…",
+  "pages": {
+    "Payments/Architecture/Overview": { "id": "123456", "version": 14, "read": true, "hash": "sha256:…" },
+    "Payments/Meeting notes/2026-11-03": { "id": "123999", "version": 1, "read": false, "why": "meeting notes" }
   }
 }
 ```
@@ -423,6 +440,7 @@ Git sources don't need one: `/gravity` uses `git diff` between revisions.
       "kind": "git",
       "from": "git@git.example.com:shop/orders-gw.git",
       "revision": "4f1c2d…",
+      "cache": "git/git.example.com/shop/orders-gw@main",
       "status": "read",
       "files_read": 6
     }
@@ -467,6 +485,7 @@ Git sources don't need one: `/gravity` uses `git diff` between revisions.
   - all other kinds: `sha256:` plus a content hash.
 - **`t0_hash`** is the SHA-256 of `T0.last.yaml`: the T0's bytes, or the resolved T0 when it uses `extends`. `/gravity` uses it to notice that T0 (or its base) changed.
 - **`extends`** is the base file's path relative to the T0, or `null`.
+- **`cache`** on a remote source is its folder in the cache, relative to the cache root (`sources.md`). It is absent for local sources, which are read in place.
 - **`collection`** on a source names the collection it was expanded from; such sources also record their `from`.
 - **`collections`** has one entry per collection: how and when it was listed, `repos` (repo name on the host → source id) and `skipped` repos with the reason.
 - **`install.path`** is relative to `<root>` (the T0's folder), e.g. `../../.claude/skills/sample`, or absolute when no relative path exists. It is `null` if not installed.
@@ -490,4 +509,4 @@ For each KB page: the source files it cites, with each file's hash at the time o
 **How to build it:**
 - Collect the cited `source:path` pairs from each page.
 - Hash each file once. Use the same tool as the content hash in `sources.md`.
-- For MCP, URL, command and package sources, use the snapshot file in `.bigbang/cache/<id>/` as the path.
+- For MCP, URL, command and package sources, use the snapshot file's path inside the source's cache folder (e.g. `Payments/Architecture/Overview.md`) as the path.
