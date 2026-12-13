@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=../../skills/bigbang/t0.schema.json
 #
-# Sample T0 for a fictional online bookshop. It uses every source group and
-# every form of `from`, so it doubles as a reference.
+# Sample T0 for a fictional online bookshop. It uses every section and most
+# forms of `from`, so it doubles as a reference.
 #
 # All URLs, hosts and servers here are imaginary. The knowledgebase/ and
 # skills/ folders next to this file are an illustrative skeleton showing the
@@ -32,63 +32,61 @@ glossary:
   Fulfilment: Picking, packing and shipping an order, done by the warehouse team
   Low stock: A book with 3 or fewer copies left, flagged on the storefront
 
+environments:
+  staging: Staging
+  prod: { name: Production, sites: [eu-1, eu-2] }
+
+conventions:
+  - "The warehouse system that receives order events is run by a logistics partner; it is not part of this project."
+  - "Alert severities follow the customer support response times (see the support-sla document): P1 means customers can't order."
+
 sources:
-  repos:
-    storefront: https://github.com/example-bookshop/storefront.git
-    catalog-api:
-      from: git@github.com:example-bookshop/catalog-api.git
+
+  project:
+    # Every repo in the bookshop's GitHub org (storefront, catalog-api,
+    # orders-service, ui-kit, pipelines, platform...), except the docs repo.
+    bookshop:
+      from: https://github.com/example-bookshop
+      repos: ["*", "!docs", "!*-sandbox"]
       ref: main
-      notes: Source of truth for books, authors and stock levels
-    orders-service:
-      from: https://github.com/example-bookshop/orders-service.git
-      exclude: ["tests/fixtures/**"]
-      notes: Checkout and order events. The legacy/ folder is unused.
-    ui-kit: https://github.com/example-bookshop/ui-kit.git
-
-  ci:
-    pipelines:
-      from: https://github.com/example-bookshop/pipelines.git
-      notes: Reusable deploy workflow called by every service's CI
-
-  registries:
-    ui-kit-package: npm:@example-bookshop/ui-kit
-    images: oci:ghcr.io/example-bookshop
-
-  apis:
-    public-gateway:
-      from: "platform:gateway/kong.yaml"
-      type: kong
-      env: prod
+      per_repo:
+        catalog-api: { notes: "Source of truth for books, authors and stock levels." }
+        orders-service:
+          exclude: ["tests/fixtures/**"]
+          notes: Checkout and order events. The legacy/ folder is unused.
+        platform:
+          include: ["gateway/**", "helm/**", "terraform/**", "monitoring/**"]
     partner-api: https://developer.bookshop.example/openapi.yaml
+    cluster:
+      from: "$ kubectl get deploy,svc,ingress -n bookshop -o yaml"
+      env: prod
 
-  databases:
-    catalog-db: { from: "catalog-api:db/migrations", type: flyway }
-    orders-db: { from: "orders-service:alembic/versions", type: alembic }
+  shared:
+    sign-in:
+      from: https://github.com/example-platform/sign-in-service.git
+      notes: The company-wide sign-in service. The storefront uses it for customer accounts.
+    payments-sdk: npm:@example-payments/sdk
 
   docs:
-    wiki: mcp://confluence/spaces/BOOK
+    wiki: mcp://wiki/spaces/BOOK
     handbook:
       from: https://github.com/example-bookshop/docs.git
       include: ["adr/**", "runbooks/**", "onboarding.md"]
-
-  infra:
-    platform:
-      from: https://github.com/example-bookshop/platform.git
-      include: ["gateway/**", "helm/**", "terraform/**", "monitoring/**"]
-    cluster: "$ kubectl get deploy,svc,ingress -n bookshop -o yaml"
-
-  observability:
-    alerts: "platform:monitoring/alerts.yml"
-    dashboards: mcp://grafana/folders/bookshop
-    logs:
-      from: mcp://splunk/apps/bookshop
-      type: splunk
-      notes: Saved searches used by on-call
-
-  other:
     support-sla:
       from: https://intranet.bookshop.example/support/sla.pdf
       notes: Customer support response times; sets the alert severities
+
+live:
+  logs:
+    via: mcp://logs
+    urls:
+      staging: https://logs-staging.bookshop.example
+      prod: https://logs.bookshop.example
+    notes: "Each service logs to index bookshop-<service>."
+  dashboards:
+    via: mcp://dashboards
+    urls: { all: https://dashboards.bookshop.example/folders/bookshop }
+  tickets: mcp://tracker/projects/BOOK
 
 knowledgebase:
   depth: standard
@@ -110,4 +108,5 @@ gravity:
 safety:
   redact_secrets: true
   commands: ask
+  live: allow
   exclude: ["**/keystores/**"]

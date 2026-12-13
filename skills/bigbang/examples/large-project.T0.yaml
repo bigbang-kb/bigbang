@@ -1,0 +1,124 @@
+# yaml-language-server: $schema=../t0.schema.json
+#
+# Example: a large project. Fictional; every name and URL is made up.
+#
+# "Parcel" is a delivery platform built by one team:
+#   - ~100 repositories in one project on the company's git server: internal and
+#     external APIs, batch jobs, shared libraries, a customer portal and a staff
+#     portal, gateway configuration (one repo per API), database migrations, and
+#     deployment playbooks;
+#   - access policies for its APIs, kept by the security team in THEIR project;
+#   - company-wide logging and security libraries owned by a platform team;
+#   - a wiki space with the design document and the batch job schedules;
+#   - three environments, two of them in two data centres;
+#   - logs, monitoring and tickets the team looks things up in every day.
+#
+# Notice what is NOT here: no list of which repo is an API or a batch job, which
+# gateway repo belongs to which API, or which VM runs what. bigbang works that
+# out from the repos (code, gateway config, deployment playbooks, CI files) and
+# records it with evidence. `notes` correct it where it gets something wrong.
+#
+# In a company hub, the parts every project shares (environments, conventions,
+# shared libraries, live systems) can move into a base file; see hub.T0.base.yaml.
+
+bigbang: 1
+
+project:
+  name: Parcel
+  description: >
+    Parcel books, tracks and delivers parcels for business and private customers.
+    Partners book shipments through external APIs; customers track them on the
+    customer portal; staff manage exceptions on the staff portal. Nightly batch
+    jobs settle invoices with carriers. Java services on VMs with a PostgreSQL
+    database, deployed with Ansible.
+  team: Parcel team
+  owners: [parcel-leads@example.com]
+  links:
+    tracker: https://tracker.example.com/projects/PARCEL
+    chat: "#parcel"
+    oncall: https://oncall.example.com/parcel
+
+glossary:
+  Consignment: One booking. It can contain several parcels.
+  Manifest: The carrier's list of consignments for one pickup.
+  Settlement: The nightly batch run that reconciles carrier invoices.
+
+environments:
+  stage: Stage
+  test: { name: Customer test, sites: [dc-north, dc-south] }
+  prod: { name: Production, sites: [dc-north, dc-south] }
+
+conventions:
+  - "External requests go API gateway -> load balancer -> the API's VMs. The load balancer only passes traffic through; it has no rules of its own."
+  - "Batch jobs are started by the company's workload scheduler. Their schedules are kept in the wiki page 'Batch schedules', not in the repos."
+  - "Repos named *-gw hold the gateway configuration of the API with the same name without -gw."
+
+sources:
+
+  project:
+    # Every repo in the team's project on the git server: one line for ~100 repos.
+    parcel:
+      from: https://git.example.com/projects/PARCEL
+      repos: ["*", "!*-sandbox", "!*-poc"]
+      ref: main
+      per_repo:
+        booking-api-v1: { notes: "Deprecated. Partners are migrating to booking-api; switch-off planned." }
+        "*-lib": { depth: quick }
+        parcel-db: { type: flyway, notes: "Migrations for the single Parcel database." }
+
+    # Access policies for OUR APIs, kept in the security team's project. They
+    # configure our components, so they belong here, not under shared.
+    access-policies:
+      from: https://git.example.com/projects/ACCESS
+      repos: ["parcel-*"]
+      prefix: access-
+
+  shared:
+    logging-lib:
+      from: https://git.example.com/projects/PLATFORM/repos/logging-lib
+      notes: Company logging library. Sets the log format and the index each service logs to.
+    security-lib: https://git.example.com/projects/PLATFORM/repos/security-lib
+    gateway-platform:
+      from: mcp://wiki/spaces/GATEWAY
+      notes: How the company API gateway works, and how teams configure it.
+
+  docs:
+    wiki:
+      from: mcp://wiki/spaces/PARCEL
+      notes: Includes the design document and the 'Batch schedules' page.
+    vm-inventory:
+      from: "mcp://wiki/spaces/PARCEL/pages/VM inventory"
+      notes: Kept by hand. Cross-check it against the deployment playbooks; it may be out of date.
+
+live:
+  logs:
+    via: mcp://logs
+    urls:
+      stage: https://logs-stage.example.com
+      test: https://logs.example.com
+      prod: https://logs.example.com
+    notes: "Each service logs to index parcel_<service>; test and prod share one instance, filter on env."
+  monitoring:
+    urls: { all: https://monitoring.example.com/parcel }
+    notes: Application monitoring and traces. No MCP access yet, so share links.
+  tickets:
+    via: mcp://tracker/projects/PARCEL
+    notes: Bugs, incidents and planned work.
+
+knowledgebase:
+  depth: standard
+  html: true
+
+assistant:
+  persona: >
+    The Parcel expert for everyone in the company: engineers, support, product
+    and business. Plain language first, technical depth when asked. Cites
+    sources and says when it isn't sure.
+
+gravity:
+  triggers: [manual, schedule]
+  schedule: "0 5 * * 1-5"
+
+safety:
+  commands: ask
+  live: allow

@@ -1,7 +1,7 @@
 ---
 title: "Architecture"
 summary: "Components, how they communicate through the gateway and RabbitMQ, the checkout flow, and the deployment view."
-sources: [storefront, catalog-api, orders-service, platform]
+sources: [storefront, catalog-api, orders-service, platform, sign-in]
 updated: 2026-12-13
 ---
 
@@ -11,7 +11,7 @@ updated: 2026-12-13
 
 ## Components
 
-_Table: component | kind | language | responsibility | page._
+_Table: component | role | exposure | language | responsibility | page._
 
 ## Communication
 
@@ -27,4 +27,8 @@ _What runs where; links to infrastructure.md._
 
 ## Cross-cutting concerns
 
-_Auth, configuration, logging, metrics, error handling._
+_Auth (security.md), configuration, logging, metrics, error handling, and the shared services behind them (platforms.md)._
+
+## Conventions
+
+_The T0 conventions that shape the architecture, cited [T0:conventions.1]._

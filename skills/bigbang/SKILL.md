@@ -1,6 +1,6 @@
 ---
 name: bigbang
-description: Builds a standardized knowledge base and a project-specific assistant skill for one software project from its T0.yaml (git repos, CI/CD, package registries, API specs and gateways, databases, docs, infrastructure, monitoring). Use when the user runs /bigbang, asks to create or initialize a T0.yaml, or wants a knowledge base or project skill generated for a project.
+description: Builds a standardized knowledge base and a project-specific assistant skill for one software project from its T0.yaml (a single repo up to a whole git project of 100+ repos, plus shared libraries, docs, environments and live log or monitoring systems). Use when the user runs /bigbang, asks to create or initialize a T0.yaml, or wants a knowledge base or project skill generated for a project.
 ---
 
 # bigbang
@@ -20,6 +20,7 @@ Files in this skill folder (`<skill>` below means the folder containing this SKI
 | File | Read it when |
 |---|---|
 | `T0.yaml` | Writing a new T0 (the template) |
+| `examples/large-project.T0.yaml`, `examples/hub.T0.base.yaml` | Writing a T0 for a large project or a hub base file |
 | `t0.schema.json` | Step 1, checking a T0 |
 | `references/sources.md` | Steps 3 and 4, reading sources |
 | `references/safety.md` | Before step 3, and before writing any KB file |
@@ -61,30 +62,40 @@ Below, `<root>` means the folder that contains the T0.yaml, and `<slug>` is the 
 
 ### Step 1: Load and check the T0
 
-1. Parse the YAML. Check it against `<skill>/t0.schema.json`. Report every violation with its path (e.g. `sources.repos.api: 'from' is required`) and stop.
-2. Then run the checks the schema can't do:
-   - **Unique ids.** Source ids are unique across all groups.
+1. Parse the YAML. Check it against `<skill>/t0.schema.json`. Report every violation with its path (e.g. `sources.project.api: 'from' is required`) and stop. A file with `base: true` is a base for other T0s, not a project: say so and stop.
+2. **Resolve `extends`.** If set, load the base file (relative to the T0) and check it against the schema too. It must have `base: true`. Merge it in:
+   - maps (`environments`, `glossary`, `sources.shared`, `sources.docs`, `live`, `safety`, `knowledgebase`) merge by key, with the project T0 winning;
+   - `conventions` are joined, base first.
+
+   Every later step works on this **resolved T0**. Remember the base's path; it is recorded in `state.json`.
+3. Then run the checks the schema can't do:
+   - **Unique ids.** Source ids are unique across all sections. Repo ids from collections are checked after expansion in step 2.
+   - **Environments exist.** Every `env` on a source, `env` on a live system and key of `urls` (other than `all`) is an id in `environments`, when `environments` is set.
    - **References resolve.** Every `<id>:<path>` form in a `from` points to an id that exists.
    - **Env vars are set.** Every `${env:NAME}` used anywhere is set in the environment. Check that it exists; never print its value.
    - **Local paths exist.** Every local path in `from` exists, resolved relative to `<root>`.
-3. Derive the slug from `project.slug`, else from `project.name`:
+4. Derive the slug from `project.slug`, else from `project.name`:
    - lowercase it;
    - replace each run of characters other than `a-z0-9` with `-`;
    - trim `-` from both ends.
-4. Fill defaults for omitted settings:
+5. Fill defaults for omitted settings:
    - `knowledgebase`: `depth: standard`, `diagrams: mermaid`, `html: false`;
    - `assistant`: `name: <slug>`, `install: true`;
    - `gravity`: `triggers: [manual]`;
-   - `safety`: `redact_secrets: true`, `commands: ask`.
+   - `safety`: `redact_secrets: true`, `commands: ask`, `live: allow`;
+   - sources in `shared`: `depth: quick` unless they set their own.
 
 On any error, stop before reading any source. Quote the offending key and say how to fix it.
 
 ### Step 2: Show the run plan and confirm
 
+First **expand collections** (`references/sources.md`, "Collections"): list the repos of every source whose `from` is a whole project, org, group or folder, apply `repos`, skip archived repos, and turn each repo into its own source with the repo name (plus `prefix`) as its id. If an expanded id clashes with another source, stop and suggest a `prefix`.
+
 Show the user, in one message:
 
-- the project name and slug, and the output folders (`<root>/knowledgebase`, `<root>/skills/<slug>`, `<root>/.bigbang`);
-- a table of sources: id, group, how it will be read (local, git clone, URL fetch, MCP, package lookup, command), and `ref` if set;
+- the project name and slug, the base file if `extends` is used, and the output folders (`<root>/knowledgebase`, `<root>/skills/<slug>`, `<root>/.bigbang`);
+- a table of sources: id, section (project, shared, docs), how it will be read (local, git clone, URL fetch, MCP, package lookup, command), and `ref` if set. A collection is one row with its repo count ("parcel: 97 repos"), followed by the list of repo names, compact;
+- the environments, and the live systems with how each is reached (MCP, command, links only). Live systems are not read for content; say so;
 - every `$ command` exactly as it will run, after `${env:...}` expansion is applied **inside the shell**. Show `${env:NAME}`, not the value;
 - the depth, and whether HTML and the skill install are on.
 
@@ -106,6 +117,7 @@ Follow `references/sources.md` and `references/safety.md`.
   - anything else: a content hash, or the fetch time plus ETag.
 - Remote material goes into `<root>/.bigbang/cache/<id>/`. Local paths are read in place.
 - For a local source that is **not** in a git work tree, also write `.bigbang/inventory/<id>.json`, so `/gravity` can see which files changed.
+- Collections: record the expanded repo list in `state.collections.<id>` (format in `references/knowledgebase.md`).
 - **A source that fails is recorded and skipped; the run continues.** Failures include a clone error, missing MCP server, denied command or HTTP error. Record the reason in `state.json` and say it in `sources.md` and `open-questions.md`. Stop the run only if every source failed.
 
 ### Step 4: Survey each source
@@ -116,7 +128,10 @@ For each acquired source, follow the survey checklist in `references/sources.md`
 - its components and entry points;
 - artifacts found, with paths;
 - key facts with `path#Lline` citations;
+- what it **seems to be and how it relates to the rest**: its role (API, batch job, library, front end, gateway config, access policy, database migrations, deployment config, documentation), whether it is internal or external, which components it configures or depends on, and where it is deployed. Give the evidence for each, e.g. `deploy/habitat/plan.sh#L3` or "name ends in -gw and routes to booking-api";
 - anything unclear.
+
+Notes on `shared` sources cover only what this project uses: the version it uses, the parts of the API it calls, the settings it configures. Notes on `docs` sources record where the docs disagree with the code.
 
 Keep the notes factual and short, about 100–300 lines per source. They are your working memory. **Later steps build the KB from the notes**, and open source files only to confirm a detail or get a citation. That keeps large projects within your context window.
 
@@ -131,6 +146,8 @@ Follow `references/knowledgebase.md` for:
 - how `depth` changes what you read.
 
 Apply redaction (`references/safety.md`) to everything you write.
+
+Inferences become part of the KB, not guesses hidden in prose: each component's role, exposure, related sources and the evidence for them go into `manifest.json` and onto its page. `notes` in the T0 override any inference.
 
 Write the first entry of `changelog.md`. Write `manifest.json` last, listing every page with its hash.
 
@@ -149,7 +166,7 @@ Only if `knowledgebase.html` is true: follow `references/html.md` and write `<ro
 ### Step 9: Finish
 
 1. Write `<root>/.bigbang/provenance.json` (format in `references/knowledgebase.md`).
-2. Copy the T0 file byte for byte to `<root>/.bigbang/T0.last.yaml`. `/gravity` compares the T0 against it.
+2. Write the T0 to `<root>/.bigbang/T0.last.yaml`, so `/gravity` can compare against it. Without `extends`, copy it byte for byte. With `extends`, write the **resolved** T0 (base merged in) as YAML, so a change to the base also shows up as a T0 change.
 3. Update `state.json`:
    - set `"status": "complete"`;
    - record the finish time;
@@ -164,8 +181,9 @@ Only if `knowledgebase.html` is true: follow `references/html.md` and write `<ro
 
 ## Rules that apply throughout
 
-- **Never invent.** Every fact in the KB comes from a source and carries a citation. Mark inferences as `(inferred)`. If a page or section has no source material, leave it out and add it to `open-questions.md`.
-- **Read-only towards sources.** Never modify, commit to, or push to a source repo, wiki, database or any system you read from. Don't run commands other than those in `$ command` sources, plus read-only helpers: `git clone`, `git rev-parse`, `git log`, listing files and computing hashes.
+- **Never invent.** Every fact in the KB comes from a source, a convention or a note in the T0, and carries a citation. Mark inferences as `(inferred)` and record their evidence. If a page or section has no source material, leave it out and add it to `open-questions.md`.
+- **Read-only towards sources.** Never modify, commit to, or push to a source repo, wiki, database or any system you read from.
+- **Live systems are not sources.** bigbang does not read logs, metrics or tickets to build the KB. It may note identifiers that a live system exposes (log index names, dashboard names, alert rules) when they are in the sources or a quick read-only listing shows them, never data. Don't run commands other than those in `$ command` sources, plus read-only helpers: `git clone`, `git rev-parse`, `git log`, listing files and computing hashes.
 - **Schema, not data.** For databases, read structure only. Never read or copy row data.
 - **No secrets in output.** Follow `references/safety.md`. Never print secrets in chat either.
 - **Paths.** Resolve paths in T0 relative to `<root>`. Write paths in the KB and state files with forward slashes, relative to `<root>` or to the source root.

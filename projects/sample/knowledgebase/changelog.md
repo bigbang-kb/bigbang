@@ -15,4 +15,4 @@ _Each gravity entry starts with **What changed in the project**: plain-language 
 
 ## 2026-12-13 (bigbang)
 
-Knowledge base created from 19 sources at standard depth.
+Knowledge base created from 13 sources at standard depth.

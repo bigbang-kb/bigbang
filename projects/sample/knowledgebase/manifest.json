@@ -20,22 +20,16 @@
         "orders-service",
         "ui-kit",
         "pipelines",
-        "ui-kit-package",
-        "images",
-        "public-gateway",
+        "platform",
         "partner-api",
-        "catalog-db",
-        "orders-db",
+        "cluster",
+        "sign-in",
+        "payments-sdk",
         "wiki",
         "handbook",
-        "platform",
-        "cluster",
-        "alerts",
-        "dashboards",
-        "logs",
         "support-sla"
       ],
-      "hash": "sha256:ebc043465f88f14209b04222a0eb088bb05745df737d4fd91780d5255c55afc8"
+      "hash": "sha256:ead25bc62cfb4b13375a813bcc2fda5aebd3cd2c3cc5fb96cca952aaef318a15"
     },
     {
       "path": "overview.md",
@@ -47,9 +41,10 @@
         "catalog-api",
         "orders-service",
         "handbook",
-        "wiki"
+        "wiki",
+        "support-sla"
       ],
-      "hash": "sha256:c6e0351f57c01dd51962ae1e4d6828feb6cb5e34c01201dba63d1b2b1c8d8df2"
+      "hash": "sha256:5ccef7158f3574f2746b9a4695753b3d3c9b62f8bde3cfd3502a83ef71130508"
     },
     {
       "path": "architecture.md",
@@ -60,9 +55,10 @@
         "storefront",
         "catalog-api",
         "orders-service",
-        "platform"
+        "platform",
+        "sign-in"
       ],
-      "hash": "sha256:a621574e431bcd0a12efc1dc48081bcbb872239eabeac11fb2c1c7a0beb76989"
+      "hash": "sha256:25c55dc74d3fa10c0cb1904f36c7ea6da1a023728f81c10183faf63c052c2384"
     },
     {
       "path": "components/catalog-api.md",
@@ -70,9 +66,45 @@
       "summary": "TypeScript/Express service that owns books, authors and stock, and reserves stock for orders.",
       "kind": "component",
       "sources": [
-        "catalog-api"
+        "catalog-api",
+        "platform"
       ],
-      "hash": "sha256:113ff0426cc80ad3e97c20ac4862ebbec429c3b5f90bedeb45ff03f67171843c"
+      "component": {
+        "role": "api",
+        "exposure": "external",
+        "related": [
+          {
+            "source": "platform",
+            "as": "gateway-config"
+          },
+          {
+            "source": "platform",
+            "as": "deployment"
+          }
+        ],
+        "deployed": [
+          {
+            "env": "staging",
+            "site": "eu-1",
+            "where": "cluster bookshop-staging, namespace catalog-api"
+          },
+          {
+            "env": "prod",
+            "site": "eu-1",
+            "where": "cluster bookshop-prod-eu-1, namespace catalog-api"
+          },
+          {
+            "env": "prod",
+            "site": "eu-2",
+            "where": "cluster bookshop-prod-eu-2, namespace catalog-api"
+          }
+        ],
+        "evidence": [
+          "(illustrative) cited files go here"
+        ],
+        "corrected_by": null
+      },
+      "hash": "sha256:ad82cce9fa0324b85118b3868846aff26ea53dc83836acf2c53cd2d0b6f4e9ef"
     },
     {
       "path": "components/orders-service.md",
@@ -80,9 +112,45 @@
       "summary": "Python/FastAPI service for checkout: reserves stock, stores orders, publishes order.placed to RabbitMQ.",
       "kind": "component",
       "sources": [
-        "orders-service"
+        "orders-service",
+        "platform"
       ],
-      "hash": "sha256:234aa17f5b10b148db442b31c7e5b3f1e1275bb61baeb112c6fffe75886a06bf"
+      "component": {
+        "role": "api",
+        "exposure": "external",
+        "related": [
+          {
+            "source": "platform",
+            "as": "gateway-config"
+          },
+          {
+            "source": "platform",
+            "as": "deployment"
+          }
+        ],
+        "deployed": [
+          {
+            "env": "staging",
+            "site": "eu-1",
+            "where": "cluster bookshop-staging, namespace orders-service"
+          },
+          {
+            "env": "prod",
+            "site": "eu-1",
+            "where": "cluster bookshop-prod-eu-1, namespace orders-service"
+          },
+          {
+            "env": "prod",
+            "site": "eu-2",
+            "where": "cluster bookshop-prod-eu-2, namespace orders-service"
+          }
+        ],
+        "evidence": [
+          "(illustrative) cited files go here"
+        ],
+        "corrected_by": null
+      },
+      "hash": "sha256:7663d7d0253597b4db5b682b13819b14a2b104ee76b7f2e19ced6e991077ea6b"
     },
     {
       "path": "components/storefront.md",
@@ -90,9 +158,46 @@
       "summary": "React + Vite website for browsing, searching and checking out; served by nginx; calls the API only through the gateway.",
       "kind": "component",
       "sources": [
-        "storefront"
+        "storefront",
+        "pipelines",
+        "platform"
       ],
-      "hash": "sha256:e521824099ec12ea4184797f3e86eecaae4590f4a77228af5ab26d0ce6c3c70d"
+      "component": {
+        "role": "frontend",
+        "exposure": "external",
+        "related": [
+          {
+            "source": "platform",
+            "as": "deployment"
+          },
+          {
+            "source": "pipelines",
+            "as": "deployment"
+          }
+        ],
+        "deployed": [
+          {
+            "env": "staging",
+            "site": "eu-1",
+            "where": "cluster bookshop-staging, namespace storefront"
+          },
+          {
+            "env": "prod",
+            "site": "eu-1",
+            "where": "cluster bookshop-prod-eu-1, namespace storefront"
+          },
+          {
+            "env": "prod",
+            "site": "eu-2",
+            "where": "cluster bookshop-prod-eu-2, namespace storefront"
+          }
+        ],
+        "evidence": [
+          "(illustrative) cited files go here"
+        ],
+        "corrected_by": null
+      },
+      "hash": "sha256:b752e859485603e11c046eb132e8a61ecbb392cd262bb849e2037952615b38d0"
     },
     {
       "path": "components/ui-kit.md",
@@ -102,7 +207,17 @@
       "sources": [
         "ui-kit"
       ],
-      "hash": "sha256:dd4ff793033e2eee670fafc869713e1b1e4f43840dc0fdd1a0b2e3c50bf625c7"
+      "component": {
+        "role": "library",
+        "exposure": "none",
+        "related": [],
+        "deployed": [],
+        "evidence": [
+          "(illustrative) cited files go here"
+        ],
+        "corrected_by": null
+      },
+      "hash": "sha256:8ab996950b35d6a3ce6ee414930a98ee4ff18394444a847e871c15d9ab446dbe"
     },
     {
       "path": "apis/catalog-api.md",
@@ -111,9 +226,9 @@
       "kind": "api",
       "sources": [
         "catalog-api",
-        "public-gateway"
+        "platform"
       ],
-      "hash": "sha256:eb537ffe37d06d328e5043e74dd9ee7772635ab075a61098fdaff8bb416044e9"
+      "hash": "sha256:b631004809643c89c8acd747529cb325de3634b7ecb4d777dd96b98012209e2e"
     },
     {
       "path": "apis/orders-api.md",
@@ -122,9 +237,10 @@
       "kind": "api",
       "sources": [
         "orders-service",
-        "public-gateway"
+        "platform",
+        "sign-in"
       ],
-      "hash": "sha256:5931c15f20a8aecc69d71b2bf9b0048c5ff048e13d81a718f999818112d1780b"
+      "hash": "sha256:894f8efa46e9535c59f5673ae23bd918cfb5c18a94089a048751ea3a5f8f137d"
     },
     {
       "path": "apis/partner-api.md",
@@ -134,7 +250,7 @@
       "sources": [
         "partner-api"
       ],
-      "hash": "sha256:63983c73e5c0798eee048f79d32a6dc8be724b9d5cdb3d8fd98765052093e70e"
+      "hash": "sha256:8367e3cee9416d6b0c954b0aec9496acb82550b53cd0d9de555d669e23195eab"
     },
     {
       "path": "apis/public-gateway.md",
@@ -142,10 +258,9 @@
       "summary": "Kong routes on api.bookshop.example: which paths reach which service, with rate limits and CORS.",
       "kind": "api",
       "sources": [
-        "public-gateway",
         "platform"
       ],
-      "hash": "sha256:b77cea6b9f7c3117e9b68393495a97898bab9c2c0a532846c2eb0852bd272802"
+      "hash": "sha256:7eeecec9ba6910c41348c079e384146a333aa11058db13edfd479792e0ee375b"
     },
     {
       "path": "data/catalog-db.md",
@@ -153,11 +268,10 @@
       "summary": "PostgreSQL schema owned by catalog-api: books, authors, stock_reservations; managed with Flyway.",
       "kind": "data",
       "sources": [
-        "catalog-db",
         "catalog-api",
         "platform"
       ],
-      "hash": "sha256:ad3de290d1c03fc9aed0a2942a354d64bcd5586a4c1372c27907a294a6fdcd5d"
+      "hash": "sha256:8c05ba967223183cc4d5ce77266732c63dcbffa4e4082ff52547257e1030d368"
     },
     {
       "path": "data/orders-db.md",
@@ -165,11 +279,10 @@
       "summary": "PostgreSQL schema owned by orders-service: orders and order_lines; managed with Alembic.",
       "kind": "data",
       "sources": [
-        "orders-db",
         "orders-service",
         "platform"
       ],
-      "hash": "sha256:037494e873b52a4d62e835e234b85b923c6727b6da0c618e01004806e24647a2"
+      "hash": "sha256:cdb29b455c503afd8a88c5e82a37b056b1a729eb8c0a5a68497f9078acd410ee"
     },
     {
       "path": "build-and-deploy.md",
@@ -181,11 +294,9 @@
         "catalog-api",
         "orders-service",
         "ui-kit",
-        "pipelines",
-        "images",
-        "ui-kit-package"
+        "pipelines"
       ],
-      "hash": "sha256:3f655ace3b352eeedf4c1d8e3381a9389a1d6a5885b3f4e4520a8a4766b9a24f"
+      "hash": "sha256:4c7d699747d1449a4516adecca03054f7dac94464db704c8ab142c0faaefdb96"
     },
     {
       "path": "infrastructure.md",
@@ -194,23 +305,35 @@
       "kind": "infrastructure",
       "sources": [
         "platform",
-        "cluster"
+        "cluster",
+        "pipelines"
       ],
-      "hash": "sha256:f2ae25838dc55a0030b2e82c414e4665485f2923511384b46ea9dcee29b0e22b"
+      "hash": "sha256:e3b906b79d90d5c301424b9d94fdd8d560a94ad036d042853cfe57df654efcdb"
+    },
+    {
+      "path": "security.md",
+      "title": "Security and access",
+      "summary": "How customers, partners and staff sign in, which clients may call which API, and what is reachable from outside.",
+      "kind": "security",
+      "sources": [
+        "platform",
+        "sign-in",
+        "storefront",
+        "orders-service"
+      ],
+      "hash": "sha256:ab8d935005ef0ba47f7abecc3a23dba0121736acfefd6b7ae8ef8b2e557dba05"
     },
     {
       "path": "operations.md",
       "title": "Operations",
-      "summary": "Logs in Splunk, Grafana dashboards, Prometheus alerts with their runbooks, and on-call.",
+      "summary": "Logs, dashboards, Prometheus alerts with their runbooks, batch jobs, on-call, and the live systems the assistant can look things up in.",
       "kind": "operations",
       "sources": [
-        "alerts",
-        "dashboards",
-        "logs",
+        "platform",
         "handbook",
         "support-sla"
       ],
-      "hash": "sha256:8be76a1b8619da9970ee88083a72de7a620e156e006b8ca731999019e1feef7a"
+      "hash": "sha256:cca76e974685f35e045a276379fecc4cf03a8ec2f7e570834f1551175a80cfeb"
     },
     {
       "path": "development.md",
@@ -225,6 +348,19 @@
         "handbook"
       ],
       "hash": "sha256:6f676312b392b21fa493bdada5ee315b2f5f90d65ee0c0bafa944b1b9bd7ed7e"
+    },
+    {
+      "path": "platforms.md",
+      "title": "Platforms",
+      "summary": "Other teams' services and libraries the bookshop uses: the company sign-in service and the payment provider's SDK.",
+      "kind": "platforms",
+      "sources": [
+        "sign-in",
+        "payments-sdk",
+        "storefront",
+        "orders-service"
+      ],
+      "hash": "sha256:e8e87eb956816d039334fed19f8f6c1d530839d89d20b77b8ba156c49150f7fb"
     },
     {
       "path": "decisions.md",
@@ -258,22 +394,16 @@
         "orders-service",
         "ui-kit",
         "pipelines",
-        "ui-kit-package",
-        "images",
-        "public-gateway",
+        "platform",
         "partner-api",
-        "catalog-db",
-        "orders-db",
+        "cluster",
+        "sign-in",
+        "payments-sdk",
         "wiki",
         "handbook",
-        "platform",
-        "cluster",
-        "alerts",
-        "dashboards",
-        "logs",
         "support-sla"
       ],
-      "hash": "sha256:5a1a41fc5b5ad2bc7048429cf3e1b83c2013a65d85be36445b2f70c19b1de9fa"
+      "hash": "sha256:30203a46ff1086f2bc4fc8585dc4a48ecd9528370cfe6dc9b97c39d16b3f43c3"
     },
     {
       "path": "open-questions.md",
@@ -289,121 +419,85 @@
       "summary": "What changed in the Sample project, run by run, in plain language. Newest first.",
       "kind": "changelog",
       "sources": [],
-      "hash": "sha256:25aec648fb2d5761ee235a45d9c4a66c656a6fe6f205b926cc67c2ba3674dcf8"
+      "hash": "sha256:8709ae7fbc282dab06db06dd50410b41c647c7c702d00a1e14a12fd69a98b18d"
     }
   ],
   "sources": [
     {
       "id": "storefront",
-      "group": "repos",
+      "section": "project",
       "revision": "sha256:000000000000-illustrative",
       "status": "read"
     },
     {
       "id": "catalog-api",
-      "group": "repos",
+      "section": "project",
       "revision": "sha256:000000000000-illustrative",
       "status": "read"
     },
     {
       "id": "orders-service",
-      "group": "repos",
+      "section": "project",
       "revision": "sha256:000000000000-illustrative",
       "status": "read"
     },
     {
       "id": "ui-kit",
-      "group": "repos",
+      "section": "project",
       "revision": "sha256:000000000000-illustrative",
       "status": "read"
     },
     {
       "id": "pipelines",
-      "group": "ci",
-      "revision": "sha256:000000000000-illustrative",
-      "status": "read"
-    },
-    {
-      "id": "ui-kit-package",
-      "group": "registries",
-      "revision": "sha256:000000000000-illustrative",
-      "status": "read"
-    },
-    {
-      "id": "images",
-      "group": "registries",
-      "revision": "sha256:000000000000-illustrative",
-      "status": "read"
-    },
-    {
-      "id": "public-gateway",
-      "group": "apis",
-      "revision": "sha256:000000000000-illustrative",
-      "status": "read"
-    },
-    {
-      "id": "partner-api",
-      "group": "apis",
-      "revision": "sha256:000000000000-illustrative",
-      "status": "read"
-    },
-    {
-      "id": "catalog-db",
-      "group": "databases",
-      "revision": "sha256:000000000000-illustrative",
-      "status": "read"
-    },
-    {
-      "id": "orders-db",
-      "group": "databases",
-      "revision": "sha256:000000000000-illustrative",
-      "status": "read"
-    },
-    {
-      "id": "wiki",
-      "group": "docs",
-      "revision": "sha256:000000000000-illustrative",
-      "status": "read"
-    },
-    {
-      "id": "handbook",
-      "group": "docs",
+      "section": "project",
       "revision": "sha256:000000000000-illustrative",
       "status": "read"
     },
     {
       "id": "platform",
-      "group": "infra",
+      "section": "project",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    {
+      "id": "partner-api",
+      "section": "project",
       "revision": "sha256:000000000000-illustrative",
       "status": "read"
     },
     {
       "id": "cluster",
-      "group": "infra",
+      "section": "project",
       "revision": "sha256:000000000000-illustrative",
       "status": "read"
     },
     {
-      "id": "alerts",
-      "group": "observability",
+      "id": "sign-in",
+      "section": "shared",
       "revision": "sha256:000000000000-illustrative",
       "status": "read"
     },
     {
-      "id": "dashboards",
-      "group": "observability",
+      "id": "payments-sdk",
+      "section": "shared",
       "revision": "sha256:000000000000-illustrative",
       "status": "read"
     },
     {
-      "id": "logs",
-      "group": "observability",
+      "id": "wiki",
+      "section": "docs",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    {
+      "id": "handbook",
+      "section": "docs",
       "revision": "sha256:000000000000-illustrative",
       "status": "read"
     },
     {
       "id": "support-sla",
-      "group": "other",
+      "section": "docs",
       "revision": "sha256:000000000000-illustrative",
       "status": "read"
     }

@@ -97,11 +97,11 @@ Or write one yourself. This is all a T0 needs:
 bigbang: 1
 project: My Project
 sources:
-  repos:
+  project:
     app: ../my-app
 ```
 
-To go further, see the commented [template](skills/bigbang/T0.yaml) or the full [sample T0](projects/sample/T0.yaml).
+To go further, see the commented [template](skills/bigbang/T0.yaml), the [sample T0](projects/sample/T0.yaml), or a [large-project example](skills/bigbang/examples/large-project.T0.yaml) with ~100 repos, several environments and live log systems.
 
 ### 3. Bang
 
@@ -125,7 +125,7 @@ bigbang shows you what it will read and asks before it starts. When it finishes,
 
 gravity finds what changed since the last run, in the sources and in the T0, and rewrites only the affected pages. It adds a plain-language entry to `changelog.md` describing what changed in the project. Notes your team adds to pages inside `<!-- human -->…<!-- /human -->` blocks are always kept.
 
-You don't have to remember to check. The project assistant notices when the knowledge base is behind its git sources, and says so at the start of its answer.
+You don't have to remember to check. The project assistant can compare the knowledge base with its git sources, and tells you when it is behind for what you asked about.
 
 ## What you get
 
@@ -138,12 +138,14 @@ projects/my-project/
 │   ├── index.md              start here: a map of every page
 │   ├── overview.md           purpose, users, tech stack
 │   ├── architecture.md       components, communication, main flows
-│   ├── components/<id>.md    one page per service or library
+│   ├── components/<id>.md    one page per component: what it is, related config, where it runs
 │   ├── apis/<name>.md        endpoints, gateway routes, consumers
 │   ├── data/<name>.md        tables, ER diagram, migrations
 │   ├── build-and-deploy.md   pipelines, artifacts, environments
-│   ├── infrastructure.md     runtime, networking, managed services
-│   ├── operations.md         logs, dashboards, alerts, runbooks
+│   ├── infrastructure.md     runtime, networking, what is deployed where
+│   ├── security.md           who can call what, and how they authenticate
+│   ├── operations.md         logs, dashboards, alerts, batch schedules, runbooks
+│   ├── platforms.md          other teams' libraries and platforms it uses
 │   ├── development.md        local setup, tests, conventions
 │   ├── decisions.md          architecture decisions
 │   ├── glossary.md           project terms
@@ -155,7 +157,7 @@ projects/my-project/
 ├── skills/my-project/
 │   └── SKILL.md              the project assistant (also installed into your tool)
 └── .bigbang/                 what /gravity needs for incremental updates:
-    ├── state.json            revisions of every source at the last run
+    ├── state.json            revisions of every source (and every repo of a collection) at the last run
     ├── provenance.json       which source files each page was built from
     ├── T0.last.yaml          the T0 as of the last run
     └── inventory/            file lists for local folders that aren't git repos
@@ -167,25 +169,36 @@ Browse [`projects/sample/`](projects/sample/) to see the layout and page format.
 
 ## The T0.yaml
 
-A T0 lists a project's sources, grouped by kind. Artifacts **inside** repos are found automatically, so most projects only need `repos`. The other groups are for things that live outside the repos:
-- CI files;
-- Dockerfiles;
-- API specs;
-- migrations;
-- infrastructure as code;
-- docs.
+A T0 says three things: **where to look**, **what no source contains**, and **corrections**. bigbang works out the rest by reading:
+- which repos are APIs, batch jobs, libraries or front ends;
+- what is reachable from outside;
+- which gateway, access-policy, database or deployment repo belongs to which component;
+- which hosts each component runs on, in each environment.
 
-| Group | For |
+It records each conclusion with its evidence, so you can check it, and you correct it with `notes` when it's wrong.
+
+| Section | For |
 |---|---|
-| `repos` | Git repositories and local code folders |
-| `ci` | Shared pipeline libraries, external jobs |
-| `registries` | Packages and images: npm, Maven, PyPI, NuGet, Helm, OCI… |
-| `apis` | OpenAPI/AsyncAPI/GraphQL/proto specs, gateway configs (Kong, Apigee, AWS, NGINX, Envoy…) |
-| `databases` | Migrations, DDL, or a schema-only dump |
-| `docs` | Wikis, doc folders, ADRs, runbooks |
-| `infra` | Terraform, Helm, Kubernetes, Ansible, VM inventories |
-| `observability` | Alerts, dashboards, log searches, SLOs |
-| `other` | Anything else, described in `notes` |
+| `sources.project` | This project's own material, documented in full: a repo, a folder, or a **whole project, org or group of repos in one line**. Its configuration kept elsewhere (e.g. access policies in another team's repository) belongs here too. |
+| `sources.shared` | Other teams' libraries and platforms it uses: shared frameworks, the API gateway, an access service. Documented only as far as this project uses them. |
+| `sources.docs` | Written documentation: wiki spaces, design documents, ADRs, runbooks. When docs and code disagree, the code wins and the conflict is recorded. |
+| `live` | Systems the project assistant may look things up in when someone asks: logs, monitoring, metrics, tickets. Each one has how to reach it (an MCP server or a command) and links per environment. |
+| `environments` | The environments and the sites (data centres, regions) each runs in. |
+| `conventions` | Facts no source contains, in plain language, e.g. "requests go gateway → load balancer → VMs". |
+
+Entry names are ids you choose. Nothing in the format is tied to a particular company's setup.
+
+**A whole project in one line.** Point `from` at a project or org and every repo in it becomes a source. A new repo is picked up by the next `/gravity` run.
+
+```yaml
+sources:
+  project:
+    shop:
+      from: https://git.example.com/projects/SHOP     # or https://github.com/my-org, or a folder of clones
+      repos: ["*", "!*-sandbox"]                       # optional filter
+      per_repo:
+        legacy-api: { notes: "Deprecated; replaced by orders-api." }
+```
 
 Each source's `from` says where to read it from:
 
@@ -193,9 +206,10 @@ Each source's `from` says where to read it from:
 |---|---|
 | Local path | `../my-app` |
 | Git repo | `git@github.com:org/api.git` |
+| A whole project, org or folder of repos | `https://git.example.com/projects/SHOP`, `../all-clones` |
 | URL | `https://developer.example.com/openapi.yaml` |
 | Path inside another source | `api:db/migrations` |
-| MCP server | `mcp://confluence/spaces/PROJ` |
+| MCP server | `mcp://wiki/spaces/PROJ` |
 | Package | `npm:@org/sdk`, `maven:com.org:client`, `oci:ghcr.io/org/app` |
 | Command output | `"$ kubectl get deploy -n shop -o yaml"` |
 
@@ -216,6 +230,7 @@ bigbang works on one project at a time, and a company has many. The intended set
 ```text
 company-hub/
 ├── .claude/skills/          bigbang, plus every generated project skill
+├── T0.base.yaml             what every project shares (optional)
 ├── projects/
 │   ├── storefront/          T0.yaml, knowledgebase/, skills/storefront/
 │   ├── payments/            T0.yaml, knowledgebase/, skills/payments/
@@ -224,6 +239,8 @@ company-hub/
 ```
 
 1. **Bang each project.** Each team writes a T0 for its project (`/bigbang init` gets them most of the way) and runs `/bigbang projects/<name>/T0.yaml` from the hub.
+   - What every project shares goes in a base file once: environments, conventions, shared libraries, live log and monitoring systems. Each project's T0 includes it with `extends: ../../T0.base.yaml`. See the [hub base example](skills/bigbang/examples/hub.T0.base.yaml).
+   - Shared libraries can get their own bigbang project in the hub, and the projects that use them link to it.
 2. **Commit to the hub.** Commit the knowledge bases and skills. Anyone who clones the hub gets an assistant for every project in their AI tool.
 3. **Keep it current.**
    - Run `/gravity <project>` after changes, or `/gravity --all` for the whole hub. `/gravity --all --check` shows which projects are behind.
@@ -240,6 +257,7 @@ A knowledge base is shared widely, so bigbang is careful about what goes into it
 - **Schema only.** It never reads row data from databases.
 - **Redaction.** It redacts secrets (keys, tokens, passwords, connection strings) and skips `.env` files, private keys and credential files.
 - **Confirmation.** It shows every command before running it and asks first.
+- **Live lookups are read-only.** The project assistant only reads logs, monitoring and tickets, keeps queries narrow, masks personal data, and never stores the results. `safety.live` can make it ask first, or turn lookups off.
 - **Honesty.** It doesn't invent. Every fact is cited, and gaps go into `open-questions.md`.
 
 Details are in [`references/safety.md`](skills/bigbang/references/safety.md).
@@ -248,6 +266,7 @@ Details are in [`references/safety.md`](skills/bigbang/references/safety.md).
 
 **Phase 1: bigbang and gravity**
 - [x] T0 format, JSON Schema and template
+- [x] T0 for large projects: whole-project collections, shared and docs sources, environments, conventions, live systems, base files
 - [x] `/bigbang` skill (instructions, references, templates), drafted
 - [x] Sample project skeleton showing the output layout
 - [ ] First real end-to-end bang and gravity run on a public open-source project
@@ -271,6 +290,7 @@ skills/bigbang/
 ├── SKILL.md                  the /bigbang skill: entry point and steps
 ├── T0.yaml                   T0 template
 ├── t0.schema.json            T0 JSON Schema
+├── examples/                 large-project T0 and hub base file
 ├── references/               details loaded step by step (sources, KB layout, safety, install…)
 └── templates/                project skill template, HTML site
 skills/gravity/
@@ -299,7 +319,7 @@ Contributions are very welcome. The project is young, so trying it on real proje
 - Verify or extend the tool → skills folder table in [`references/install.md`](skills/bigbang/references/install.md).
 - Improve the HTML site in [`templates/html/`](skills/bigbang/templates/html/).
 
-**Changing T0:** update the [schema](skills/bigbang/t0.schema.json), the [template](skills/bigbang/T0.yaml) and the [sample](projects/sample/T0.yaml) together. Validate both T0 files against the schema with any JSON Schema (2020-12) validator.
+**Changing T0:** update the [schema](skills/bigbang/t0.schema.json), the [template](skills/bigbang/T0.yaml), the [examples](skills/bigbang/examples/) and the [sample](projects/sample/T0.yaml) together. Validate every T0 file against the schema with any JSON Schema (2020-12) validator. Before adding a field, ask whether bigbang could infer it from the sources instead: T0 stays small on purpose.
 
 Open an issue to discuss bigger changes before sending a pull request. A fuller `CONTRIBUTING.md` and a Code of Conduct will follow.
 

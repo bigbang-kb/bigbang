@@ -1,14 +1,15 @@
 # /bigbang init
 
-Drafts a T0.yaml by scanning local folders, so trying bigbang takes two commands: `/bigbang init` and then `/bigbang <name>`.
+Drafts a T0.yaml by scanning local folders, or from a list of repos on a git host, so trying bigbang takes two commands: `/bigbang init` and then `/bigbang <name>`.
 
 ## Input
 
 ```
-/bigbang init [folder] [--name <Project Name>]
+/bigbang init [folder | project-url] [--name <Project Name>]
 ```
 
 - `folder` defaults to the current folder.
+- `project-url` is a project, org or group on a git host, e.g. `https://git.example.com/projects/KEY` or `https://github.com/<org>`. See "From a project URL" below.
 - `--name` defaults to the name inferred in step 3.
 
 ## Steps
@@ -20,7 +21,8 @@ Drafts a T0.yaml by scanning local folders, so trying bigbang takes two commands
    - If there is still nothing, treat `folder` itself as one source.
    - Skip anything matching the built-in excludes in `safety.md`.
 2. **Survey lightly.** For each source, run the survey checklist in `sources.md` at `quick` depth, but only to *detect*, not to read deeply. Collect a "found" line such as: `# found: TypeScript (Express), 2 GitHub workflows, Dockerfile, openapi.yaml, 3 SQL migrations`.
-   - Folders that are clearly not code go in the matching group instead of `repos`: docs-only folders, IaC-only folders, monitoring configs.
+   - Docs-only folders (ADRs, wiki exports, runbooks) go under `sources.docs`. Everything else, including config-only folders (gateway, IaC, deployment, monitoring config), goes under `sources.project`; bigbang works out what each one is.
+   - If the scanned folder holds more than ~10 git repos, write it as **one collection** (`from: <folder>`) instead of one entry per repo, and list the repos found as a comment.
    - A git remote URL (`git remote get-url origin`) is noted as a comment, so the user can switch to it.
 3. **Infer the project.**
    - **Name:** `--name`, else the scanned folder's name in Title Case, e.g. `my-shop` becomes `My Shop`.
@@ -34,7 +36,7 @@ Drafts a T0.yaml by scanning local folders, so trying bigbang takes two commands
    If the file exists, ask before overwriting.
 6. **Write the T0.**
    - Start from `<skill>/T0.yaml` (the template), keeping its header comments and the commented-out optional sections so the user can see what else is possible.
-   - Fill `project`, `glossary` and `sources`, with source paths **relative to the T0 file**.
+   - Fill `project`, `glossary` and `sources` (`project` and `docs` sections), with source paths **relative to the T0 file**.
    - Put each source's "found" line as a comment above it.
    - Set `knowledgebase.depth: quick`, uncommented, so the first run is fast.
 7. **Check it** against `t0.schema.json`, the same as step 1 of the bang.
@@ -44,7 +46,16 @@ Drafts a T0.yaml by scanning local folders, so trying bigbang takes two commands
 
    If they say bang, run the bang on it.
 
+## From a project URL
+
+When the input is a project, org or group URL:
+
+1. List its repos as in "Collections" in `sources.md` (MCP, then CLI, then API with a `${env:...}` token, else ask the user). Listing is the only remote call init makes.
+2. Write one collection source under `sources.project`, with the URL as `from`. Add a `repos:` filter only to leave out obvious noise (names ending in `-sandbox`, `-poc`, `-test-data`, archived repos), and list the repos found as a comment, grouped by what their names suggest.
+3. **Name:** `--name`, else the project or org name. **Description:** leave a TODO comment, since nothing was read yet.
+4. Continue at step 5 above.
+
 ## Don't
 
-- Don't clone anything, call MCP servers or run `$ commands` during init. Init only looks at local files.
-- Don't guess sources outside the scanned folder, such as wikis or registries. Leave those groups commented out, so the user adds them.
+- Don't clone anything, call MCP servers (other than listing repos for a project URL) or run `$ commands` during init.
+- Don't guess sources outside what you scanned, such as wikis, shared libraries or live systems. Leave `shared`, `docs` and `live` as commented examples, so the user adds them.

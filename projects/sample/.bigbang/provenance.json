@@ -40,6 +40,11 @@
       "source": "catalog-api",
       "path": "<cited file>",
       "hash": "sha256:000000000000-illustrative"
+    },
+    {
+      "source": "platform",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
     }
   ],
   "components/orders-service.md": [
@@ -47,11 +52,21 @@
       "source": "orders-service",
       "path": "<cited file>",
       "hash": "sha256:000000000000-illustrative"
+    },
+    {
+      "source": "platform",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
     }
   ],
   "components/storefront.md": [
     {
       "source": "storefront",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    },
+    {
+      "source": "pipelines",
       "path": "<cited file>",
       "hash": "sha256:000000000000-illustrative"
     }
@@ -70,7 +85,7 @@
       "hash": "sha256:000000000000-illustrative"
     },
     {
-      "source": "public-gateway",
+      "source": "platform",
       "path": "<cited file>",
       "hash": "sha256:000000000000-illustrative"
     }
@@ -82,7 +97,7 @@
       "hash": "sha256:000000000000-illustrative"
     },
     {
-      "source": "public-gateway",
+      "source": "platform",
       "path": "<cited file>",
       "hash": "sha256:000000000000-illustrative"
     }
@@ -96,7 +111,14 @@
   ],
   "apis/public-gateway.md": [
     {
-      "source": "public-gateway",
+      "source": "platform",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ],
+  "data/catalog-db.md": [
+    {
+      "source": "catalog-api",
       "path": "<cited file>",
       "hash": "sha256:000000000000-illustrative"
     },
@@ -106,26 +128,14 @@
       "hash": "sha256:000000000000-illustrative"
     }
   ],
-  "data/catalog-db.md": [
-    {
-      "source": "catalog-db",
-      "path": "<cited file>",
-      "hash": "sha256:000000000000-illustrative"
-    },
-    {
-      "source": "catalog-api",
-      "path": "<cited file>",
-      "hash": "sha256:000000000000-illustrative"
-    }
-  ],
   "data/orders-db.md": [
     {
-      "source": "orders-db",
+      "source": "orders-service",
       "path": "<cited file>",
       "hash": "sha256:000000000000-illustrative"
     },
     {
-      "source": "orders-service",
+      "source": "platform",
       "path": "<cited file>",
       "hash": "sha256:000000000000-illustrative"
     }
@@ -154,14 +164,26 @@
       "hash": "sha256:000000000000-illustrative"
     }
   ],
-  "operations.md": [
+  "security.md": [
     {
-      "source": "alerts",
+      "source": "platform",
       "path": "<cited file>",
       "hash": "sha256:000000000000-illustrative"
     },
     {
-      "source": "dashboards",
+      "source": "sign-in",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ],
+  "operations.md": [
+    {
+      "source": "platform",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    },
+    {
+      "source": "handbook",
       "path": "<cited file>",
       "hash": "sha256:000000000000-illustrative"
     }
@@ -174,6 +196,18 @@
     },
     {
       "source": "catalog-api",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    }
+  ],
+  "platforms.md": [
+    {
+      "source": "sign-in",
+      "path": "<cited file>",
+      "hash": "sha256:000000000000-illustrative"
+    },
+    {
+      "source": "payments-sdk",
       "path": "<cited file>",
       "hash": "sha256:000000000000-illustrative"
     }

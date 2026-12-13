@@ -84,12 +84,20 @@ window.BB_NAV = [
         "title": "Infrastructure"
       },
       {
+        "path": "security.html",
+        "title": "Security and access"
+      },
+      {
         "path": "operations.html",
         "title": "Operations"
       },
       {
         "path": "development.html",
         "title": "Development"
+      },
+      {
+        "path": "platforms.html",
+        "title": "Platforms"
       }
     ]
   },

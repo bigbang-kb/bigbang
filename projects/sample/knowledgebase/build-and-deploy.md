@@ -1,7 +1,7 @@
 ---
 title: "Build and deploy"
 summary: "GitHub Actions per repo, the shared deploy-helm workflow, images on GHCR, the npm package, and staging-to-prod promotion."
-sources: [storefront, catalog-api, orders-service, ui-kit, pipelines, images, ui-kit-package]
+sources: [storefront, catalog-api, orders-service, ui-kit, pipelines]
 updated: 2026-12-13
 ---
 

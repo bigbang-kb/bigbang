@@ -1,14 +1,22 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "T0",
-  "description": "Configuration for one bigbang project. One T0.yaml = one project = one knowledge base = one project skill. Output (knowledgebase/ and skills/<slug>/) is written next to this file.",
+  "description": "Configuration for one bigbang project. One T0.yaml = one project = one knowledge base = one project skill. Output (knowledgebase/ and skills/<slug>/) is written next to this file. T0 says where to look, what no source contains, and corrections; bigbang infers everything else from the sources' contents. A file with `base: true` is a shared base that project T0s include through `extends`.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["bigbang", "project", "sources"],
   "properties": {
     "bigbang": {
       "description": "T0 format version. Lets newer bigbang and gravity releases read older files.",
       "const": 1
+    },
+    "base": {
+      "description": "Marks this file as a shared base (e.g. hub/T0.base.yaml) for project T0s to `extends`. A base holds what many projects share: environments, conventions, glossary, shared and docs sources, live systems, safety and knowledgebase defaults. It never holds a project or project sources.",
+      "type": "boolean"
+    },
+    "extends": {
+      "description": "Path to a base file (with `base: true`), relative to this file. Maps merge by id with this file winning; lists (conventions) concatenate, base first.",
+      "type": "string",
+      "minLength": 1
     },
     "project": {
       "description": "The project this knowledge base is about. A plain string is shorthand for { name: <string> }.",
@@ -22,48 +30,64 @@
       "type": "object",
       "additionalProperties": { "type": "string", "minLength": 1 }
     },
+    "environments": {
+      "description": "The project's environments, e.g. stage, test, prod, and the sites (data centres, regions) each runs in. Ids are used by `env` on sources and by `urls` on live systems.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/idPattern" },
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "string", "minLength": 1, "description": "Display name, e.g. Production." },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "name": { "type": "string", "minLength": 1, "description": "Display name, e.g. Production." },
+              "sites": {
+                "description": "Data centres or regions this environment runs in.",
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 },
+                "uniqueItems": true
+              },
+              "notes": { "type": "string", "minLength": 1 }
+            }
+          }
+        ]
+      }
+    },
+    "conventions": {
+      "description": "Facts no source contains, in plain language: how requests flow, naming conventions, where things are documented. bigbang treats them as true and cites them as [T0:conventions.N] (numbered from 1).",
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
     "sources": {
-      "description": "Where bigbang reads from, grouped by kind. Artifacts inside repos (CI files, Dockerfiles, API specs, migrations, IaC, docs) are found automatically, so the other groups are only for things that live outside the repos. Each entry is <id>: <from> or <id>: { from: ..., ... }. Ids must be unique across all groups; the knowledge base and gravity use them to cite and track sources.",
+      "description": "What bigbang reads to build the knowledge base, grouped by relationship to the project. Entry names are ids you choose; bigbang works out what each source is from its contents. Ids must be unique across all sections, including repos expanded from collections.",
       "type": "object",
       "additionalProperties": false,
       "minProperties": 1,
       "properties": {
-        "repos": {
-          "description": "Git repositories or local code folders.",
-          "$ref": "#/$defs/sourceGroup"
+        "project": {
+          "description": "This project's own material, documented in full: its repos (a single repo, or a whole project, org or folder of repos) and its configuration wherever it is kept, e.g. its gateway or access-policy config in another team's repository.",
+          "$ref": "#/$defs/section"
         },
-        "ci": {
-          "description": "CI/CD pipelines that live outside the repos: shared pipeline libraries, Jenkins jobs, deployment tools.",
-          "$ref": "#/$defs/sourceGroup"
-        },
-        "registries": {
-          "description": "Packages and images this project publishes or depends on, e.g. npm:@acme/sdk, maven:com.acme:client, pypi:acme-client, oci:ghcr.io/acme/app.",
-          "$ref": "#/$defs/sourceGroup"
-        },
-        "apis": {
-          "description": "API specs (OpenAPI, AsyncAPI, GraphQL, protobuf) and API gateway configs (Kong, Apigee, AWS API Gateway, Azure APIM, NGINX, Envoy).",
-          "$ref": "#/$defs/sourceGroup"
-        },
-        "databases": {
-          "description": "Database schemas: migration folders, DDL dumps, or a command that prints the schema. Schema only, never row data.",
-          "$ref": "#/$defs/sourceGroup"
+        "shared": {
+          "description": "Other teams' libraries and platforms this project uses or is configured in: shared frameworks, API gateway, access service, portal platforms. Documented only as far as this project uses them.",
+          "$ref": "#/$defs/section"
         },
         "docs": {
-          "description": "Documentation: markdown folders, wikis (Confluence, Notion), ADRs, runbooks, doc sites.",
-          "$ref": "#/$defs/sourceGroup"
-        },
-        "infra": {
-          "description": "Infrastructure: Terraform, Helm, Kubernetes manifests, Ansible, VM inventories, cloud resource listings.",
-          "$ref": "#/$defs/sourceGroup"
-        },
-        "observability": {
-          "description": "Logging, monitoring and alerting: Splunk saved searches, Grafana dashboards, alert rules, SLOs.",
-          "$ref": "#/$defs/sourceGroup"
-        },
-        "other": {
-          "description": "Anything else. Say what it is in notes.",
-          "$ref": "#/$defs/sourceGroup"
+          "description": "Written documentation: wiki spaces and pages, design documents, ADR folders, runbooks. Where code and docs disagree, the code wins and the conflict is recorded.",
+          "$ref": "#/$defs/section"
         }
+      }
+    },
+    "live": {
+      "description": "Systems the project assistant may look things up in when someone asks a question: logs, monitoring and APM, metrics, tickets, wikis. Entry names are ids you choose. The assistant decides when and whether to use them. A plain string is shorthand for { via: <string> }.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/idPattern" },
+      "additionalProperties": {
+        "oneOf": [
+          { "$ref": "#/$defs/via" },
+          { "$ref": "#/$defs/liveSystem" }
+        ]
       }
     },
     "knowledgebase": {
@@ -72,8 +96,8 @@
       "additionalProperties": false,
       "properties": {
         "depth": {
-          "description": "quick: a first pass in minutes, good for trying bigbang out. standard: the normal run. deep: reads everything, slowest.",
-          "enum": ["quick", "standard", "deep"],
+          "description": "quick: a first pass in minutes, good for trying bigbang out. standard: the normal run. deep: reads everything, slowest. Sources can override it with their own depth.",
+          "$ref": "#/$defs/depth",
           "default": "standard"
         },
         "diagrams": {
@@ -134,7 +158,7 @@
       "then": { "required": ["schedule"] }
     },
     "safety": {
-      "description": "Guards for what goes into a knowledge base that many people and agents will read.",
+      "description": "Guards for what goes into a knowledge base that many people and agents will read, and for what the assistant may do.",
       "type": "object",
       "additionalProperties": false,
       "properties": {
@@ -144,29 +168,57 @@
           "default": true
         },
         "commands": {
-          "description": "What to do with \"$ <command>\" sources. ask: confirm each command before running it. allow: run without asking. deny: skip them.",
+          "description": "What to do with \"$ <command>\" sources and live systems. ask: confirm each command before running it. allow: run without asking. deny: skip them.",
           "enum": ["ask", "allow", "deny"],
           "default": "ask"
         },
+        "live": {
+          "description": "Whether the project assistant may query live systems. allow: read-only lookups as it sees fit (the AI tool's own permission prompts still apply). ask: ask the user before each lookup. deny: never query; it may still share links and queries for people to run.",
+          "enum": ["allow", "ask", "deny"],
+          "default": "allow"
+        },
         "exclude": {
-          "description": "Glob patterns never read from any source, added to bigbang's built-in defaults (.env files, keys, certificates, dependency and build folders).",
+          "description": "Glob patterns never read from any source, added to bigbang's built-in defaults (.env files, private keys, credential files, dependency and build folders).",
           "$ref": "#/$defs/globs"
         }
       }
-    },
-    "extends": {
-      "description": "Reserved: path to a shared base T0 (org-wide sources such as a common API gateway or CI templates). Not used yet.",
-      "type": "string"
     },
     "universe": {
       "description": "Reserved for phase 2 (the universe app and its project agent). Ignored by phase-1 bigbang.",
       "type": "object"
     }
   },
+  "allOf": [
+    {
+      "if": { "properties": { "base": { "const": true } }, "required": ["base"] },
+      "then": {
+        "required": ["bigbang"],
+        "properties": {
+          "project": false,
+          "extends": false,
+          "assistant": false,
+          "gravity": false,
+          "sources": {
+            "properties": { "project": false }
+          }
+        }
+      },
+      "else": {
+        "required": ["bigbang", "project", "sources"]
+      }
+    }
+  ],
   "$defs": {
+    "idPattern": {
+      "description": "Lowercase letters, digits, '-' and '_'.",
+      "pattern": "^[a-z0-9][a-z0-9_-]*$"
+    },
     "slug": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9-]*$"
+    },
+    "depth": {
+      "enum": ["quick", "standard", "deep"]
     },
     "projectName": {
       "description": "Project name. The slug (folder, skill and command name) is derived by lowercasing it and replacing anything other than letters and digits with '-'.",
@@ -205,60 +257,128 @@
       "type": "array",
       "items": { "type": "string", "minLength": 1 }
     },
+    "envRef": {
+      "description": "An environment id from `environments`, or a list of them.",
+      "oneOf": [
+        { "type": "string", "minLength": 1 },
+        { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1, "uniqueItems": true }
+      ]
+    },
     "from": {
-      "description": "Where to read from. Local path (./x, ../x, C:/x, /x), git URL (git@..., https://..., ...git), other https:// URL, path inside another source (<id>:<path>), MCP resource (mcp://<server>/<resource>), package (npm:, maven:, pypi:, nuget:, oci:, helm:), or a command whose output is the artifact (\"$ <command>\"). Use ${env:NAME} for secrets; never put them in T0.",
+      "description": "Where to read from. Local path (./x, ../x, C:/x, /x); git repo (git@..., https://...git); a whole project, org, group or folder of repos (a collection); other https:// URL; path inside another source (<id>:<path>); MCP resource (mcp://<server>/<resource>); package (npm:, maven:, pypi:, nuget:, helm:, oci:); or a command whose output is the artifact (\"$ <command>\"). Use ${env:NAME} for secrets; never put them in T0.",
       "type": "string",
       "minLength": 1
+    },
+    "via": {
+      "description": "How the assistant reaches a live system: mcp://<server>[/<scope>] for an MCP server, or \"$ <command>\" for a command line (subject to safety.commands).",
+      "type": "string",
+      "minLength": 1
+    },
+    "sourceOptions": {
+      "description": "Options shared by sources and per_repo entries.",
+      "type": "object",
+      "properties": {
+        "ref": {
+          "description": "Git branch, tag or commit. Defaults to the repo's default branch. For a collection: the branch to read in every repo; repos without it fall back to their default branch.",
+          "type": "string",
+          "minLength": 1
+        },
+        "include": {
+          "description": "Only read files matching these globs (inside each repo, for a collection).",
+          "$ref": "#/$defs/globs"
+        },
+        "exclude": {
+          "description": "Skip files matching these globs (inside each repo, for a collection).",
+          "$ref": "#/$defs/globs"
+        },
+        "type": {
+          "description": "Optional hint when auto-detection could get it wrong, e.g. flyway, chef, kong, openapi.",
+          "type": "string",
+          "minLength": 1
+        },
+        "env": {
+          "description": "Environment(s) this source describes, as ids from `environments`.",
+          "$ref": "#/$defs/envRef"
+        },
+        "notes": {
+          "description": "Anything the AI should know or correct about this source: status, ownership, what it is the source of truth for, or a fix when bigbang inferred something wrong.",
+          "type": "string",
+          "minLength": 1
+        },
+        "depth": {
+          "description": "Override knowledgebase.depth for this source. shared sources default to quick.",
+          "$ref": "#/$defs/depth"
+        }
+      }
     },
     "source": {
       "oneOf": [
         { "$ref": "#/$defs/from" },
         {
           "type": "object",
-          "additionalProperties": false,
           "required": ["from"],
+          "allOf": [{ "$ref": "#/$defs/sourceOptions" }],
           "properties": {
             "from": { "$ref": "#/$defs/from" },
-            "ref": {
-              "description": "Git branch, tag or commit. Defaults to the repo's default branch.",
+            "ref": true, "include": true, "exclude": true, "type": true, "env": true, "notes": true, "depth": true,
+            "repos": {
+              "description": "Collections only: which repos to include, as name globs; a leading ! excludes. Default: all non-archived repos.",
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 },
+              "minItems": 1
+            },
+            "per_repo": {
+              "description": "Collections only: options for specific repos, keyed by repo name or glob.",
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": {
+                "type": "object",
+                "minProperties": 1,
+                "allOf": [{ "$ref": "#/$defs/sourceOptions" }],
+                "properties": {
+                  "ref": true, "include": true, "exclude": true, "type": true, "env": true, "notes": true, "depth": true
+                },
+                "additionalProperties": false
+              }
+            },
+            "prefix": {
+              "description": "Collections only: prefix for the ids of the expanded repos, needed only when repo names clash with another source, e.g. auth-.",
               "type": "string",
-              "minLength": 1
-            },
-            "include": {
-              "description": "Only read paths matching these globs.",
-              "$ref": "#/$defs/globs"
-            },
-            "exclude": {
-              "description": "Skip paths matching these globs.",
-              "$ref": "#/$defs/globs"
-            },
-            "type": {
-              "description": "Optional hint when auto-detection could get it wrong, e.g. jenkins, kong, flyway, postgres, splunk, terraform.",
-              "type": "string",
-              "minLength": 1
-            },
-            "env": {
-              "description": "Environment this source describes, e.g. dev, staging, prod.",
-              "type": "string",
-              "minLength": 1
-            },
-            "notes": {
-              "description": "Anything the AI should know about this source: status, ownership, what it is the source of truth for.",
-              "type": "string",
-              "minLength": 1
+              "pattern": "^[a-z0-9][a-z0-9_-]*$"
             }
-          }
+          },
+          "additionalProperties": false
         }
       ]
     },
-    "sourceGroup": {
+    "section": {
       "type": "object",
       "minProperties": 1,
-      "propertyNames": {
-        "description": "Source id: lowercase letters, digits, '-' and '_'.",
-        "pattern": "^[a-z0-9][a-z0-9_-]*$"
-      },
+      "propertyNames": { "$ref": "#/$defs/idPattern" },
       "additionalProperties": { "$ref": "#/$defs/source" }
+    },
+    "liveSystem": {
+      "type": "object",
+      "additionalProperties": false,
+      "anyOf": [{ "required": ["via"] }, { "required": ["urls"] }],
+      "properties": {
+        "via": { "$ref": "#/$defs/via" },
+        "urls": {
+          "description": "Links people can open, per environment id (or a single `all` entry). Without `via`, the assistant shares links and queries instead of looking things up itself.",
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "env": {
+          "description": "Environments the assistant may query through this system. Default: all.",
+          "$ref": "#/$defs/envRef"
+        },
+        "notes": {
+          "description": "What the system is for and how to query it, e.g. \"Logs. Each component logs to index app_<component>.\"",
+          "type": "string",
+          "minLength": 1
+        }
+      }
     }
   }
 }

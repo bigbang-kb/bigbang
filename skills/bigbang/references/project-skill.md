@@ -4,6 +4,8 @@ Fill `<skill>/templates/project-skill.SKILL.md` and write the result to `<root>/
 
 The skill is plain markdown in the open Agent Skills format: a `SKILL.md` with `name` and `description` frontmatter. That makes it usable by any tool that supports skills.
 
+**The skill describes; it doesn't prescribe.** It tells the AI what exists (the knowledge base, the sources, the environments, the live systems) and the rules. It does not lay down an order of steps such as "read the KB, then search the logs, then find the host". The AI using it decides what a question needs. Don't add procedures to the template.
+
 ## Placeholders
 
 | Placeholder | Value |
@@ -16,8 +18,11 @@ The skill is plain markdown in the open Agent Skills format: a `SKILL.md` with `
 | `{{kb_path}}` | The path from this SKILL.md's folder to `<root>/knowledgebase`. For the master copy this is always `../../knowledgebase`. |
 | `{{root_path}}` | The path from this SKILL.md's folder to `<root>`. For the master copy this is always `../..`. |
 | `{{project_summary}}` | 2–4 sentences from `overview.md`: what it does and the main technologies. |
-| `{{components_table}}` | A markdown table of component \| what it does \| KB page, one row per component in `architecture.md`. KB page links use `{{kb_path}}/components/<id>.md`. |
-| `{{example_questions}}` | 5–8 bullet questions this KB can answer well, each naming real things from the KB. E.g. "Which alert fires when the orders queue backs up, and what's the runbook?" Pick questions across architecture, APIs, data, deploy and ops, and include at least two a non-technical person would ask (what the product does, what happens in a business situation). |
+| `{{components_table}}` | A markdown table of component \| role \| what it does \| KB page, one row per component in `architecture.md`. KB page links use `{{kb_path}}/components/<id>.md`. With more than ~25 components, list one row per role instead (role \| count \| examples \| where they are listed), linking to `{{kb_path}}/architecture.md`, so the skill stays short. |
+| `{{environments}}` | From the resolved T0 `environments`: a bullet per environment, `**<id>**: <name>, sites <sites>`. Without `environments`: the environments the KB found, or "Not stated in the T0; see `{{kb_path}}/infrastructure.md`." |
+| `{{live_systems}}` | From the resolved T0 `live`: a table of system (T0 id) \| what it is for (its `notes`, or what the KB found about it) \| how to reach it \| links per environment. "How to reach it": for `mcp://<server>/<scope>`, "MCP server `<server>`, scope `<scope>`, if your tool has it connected"; for `"$ ..."`, the command; without `via`, "No access: share links and queries". Add the log identifiers per component from the KB when there are few; otherwise say they are on each component page. Without `live`: "None configured. Share links from `{{kb_path}}/operations.md` instead." |
+| `{{live_policy}}` | One sentence from `safety.live`: `allow`: "You may query these read-only whenever it helps answer a question." `ask`: "Ask the user before each lookup, saying what you'll query and where." `deny`: "Don't query them; share links and ready-to-run queries instead." Omit it when there is no `live`. |
+| `{{example_questions}}` | 5–8 bullet questions this KB can answer well, each naming real things from the KB. E.g. "Which alert fires when the orders queue backs up, and what's the runbook?" Pick questions across architecture, APIs, data, deploy and ops, and include at least two a non-technical person would ask (what the product does, what happens in a business situation). When there are live systems, include one that needs a lookup, e.g. "Why are orders failing in production right now?" |
 
 Step 7 recomputes `{{kb_path}}` and `{{root_path}}` for the installed copy.
 
@@ -25,12 +30,13 @@ Step 7 recomputes `{{kb_path}}` and `{{root_path}}` for the installed copy.
 
 Tools use the description to decide when to load the skill on their own, so it must name the things people will mention. Use this pattern:
 
-> Expert on the {{name}} project ({{one-line what it does}}), for technical and non-technical questions alike. Knows what it does for users and the business, its components ({{component names}}), APIs ({{api names}}), data ({{database/table highlights}}), build and deployment ({{CI/registry/infra highlights}}) and operations ({{monitoring highlights}}). Use when working in or asking about {{name}}, {{component names}}, or {{2–4 key glossary terms}}.
+> Expert on the {{name}} project ({{one-line what it does}}), for technical and non-technical questions alike. Knows what it does for users and the business, its components ({{component names}}), APIs ({{api names}}), data ({{database/table highlights}}), build and deployment ({{CI/registry/infra highlights}}) and operations ({{monitoring highlights}}), and can look things up in {{live system names}}. Use when working in or asking about {{name}}, {{component names}}, errors or incidents in them, or {{2–4 key glossary terms}}.
 
-Keep the names exact: repo, service, package and API names as they appear in the KB.
+Keep the names exact: repo, service, package and API names as they appear in the KB. With many components, name the most important 10–15 and stay within the length limit.
 
 ## Check before moving on
 
 - The frontmatter is valid YAML. Quote the description if it contains `: ` or starts with a special character.
 - No `{{` remains anywhere in the file.
 - Every link in the components table resolves from the master copy's folder.
+- No numbered "how to answer" procedure has crept in: the skill lists what exists and the rules.

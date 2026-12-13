@@ -1,37 +1,60 @@
 # Change detection
 
-Two comparisons:
+Three comparisons:
 - the T0 against `.bigbang/T0.last.yaml`;
+- each collection's repo list against `state.collections`;
 - each source's current revision against the revision recorded in `.bigbang/state.json`.
 
 ## T0
 
-If the T0's SHA-256 equals `state.t0_hash`, the T0 is unchanged; skip to Sources. Otherwise, parse both files and compare them key by key:
+**Resolve it first.** If the T0 uses `extends`, merge its base in exactly as bigbang step 1 does, and compare the **resolved** T0. A change to the base file then shows up here like a change to the T0, for every project that extends it.
+
+If the resolved T0's SHA-256 equals `state.t0_hash`, the T0 is unchanged; skip to Collections. Otherwise, parse both and compare them key by key:
 
 | What changed | Meaning for this run |
 |---|---|
 | Source added | Read it and survey it fully (bigbang steps 3–4 for that source). Create its pages. |
 | Source removed | Delete the pages built only from it. Strip its citations from other pages and re-check the facts they supported. Remove it from `sources.md`, `state.json` and `inventory/`. |
 | A source's `from`, `ref`, `include` or `exclude` changed | Treat the source as changed as a whole. Re-read it, and compare its files with what the pages cite. |
-| A source's `type`, `env` or `notes` changed | Update the pages that list the source in their frontmatter, where those facts appear. |
-| A source moved to another group | Treat it as removed and added. |
+| A source's `type`, `env`, `notes` or `depth` changed | Update the pages that list the source in their frontmatter, where those facts appear. New `notes` may correct an inference: update the manifest's `component` record (`corrected_by`) and every page that states the old inference. A `depth` change re-reads the source at the new depth. |
+| A source moved to another section (`project`, `shared`, `docs`) | Treat it as removed and added: its pages change kind, e.g. a component page becomes a section of `platforms.md`. |
+| A collection's `repos`, `per_repo` or `prefix` changed | Re-expand it (below). `per_repo` changes act like `notes`/`ref`/`depth` changes on the matching repos. A `prefix` change renames ids: treat those repos as removed and added. |
+| `environments` | `overview.md`, `infrastructure.md`, the "Where it runs" sections of component pages, and the project skill. |
+| `conventions` | Pages citing `[T0:conventions.<n>]` for changed entries, plus pages the new convention bears on (usually `architecture.md`, `infrastructure.md`, `operations.md`). Renumbering after an insert or removal updates the citations. |
+| `live` | Project skill (live systems table), `operations.md` (live systems table), and the log and dashboard links on component pages. Live systems are not re-read. |
 | `project.description`, `team`, `owners` or `links` | `index.md` and `overview.md`. The project skill if the description changed. |
 | `glossary` | `glossary.md`, plus pages that use the changed terms. |
 | `assistant.*` (`name`, `persona`, `install`) | Project skill only. If `name` changed, remove the old installed copy and install the new one. |
 | `knowledgebase.html` | Turned on: build the whole site. Turned off: delete `knowledgebase/html/`. |
 | `knowledgebase.diagrams` | Every page with a diagram. |
 | `knowledgebase.depth` | Recommend a fresh `/bigbang`. A depth change touches almost everything. |
-| `safety.*` | `exclude` added: treat matching files as deleted. `exclude` removed: treat matching files as added. `redact_secrets` turned on: re-run redaction over every page. |
+| `safety.*` | `exclude` added: treat matching files as deleted. `exclude` removed: treat matching files as added. `redact_secrets` turned on: re-run redaction over every page. `live` changed: project skill only. |
 | `gravity.*` | Nothing to rebuild. If `schedule` changed, remind the user to update their scheduled job (`references/scheduling.md`). |
-| `extends`, `universe` | Reserved; ignore. |
+| `extends` path | Compare resolved T0s as usual; record the new path in `state.extends`. |
+| `universe` | Reserved; ignore. |
 
 If `T0.last.yaml` is missing (a knowledge base from an older bigbang) and the hash differs, you can't tell what changed. Treat every source as changed as a whole, and say so in the plan.
+
+## Collections
+
+For each collection in the T0, list its repos again the way bigbang did (`<bigbang>/references/sources.md`, "Collections"), apply `repos`, skip archived repos, and compare with `state.collections.<id>.repos`:
+
+| Found | Meaning |
+|---|---|
+| A repo not listed before | **Source added**: acquire and survey it, then create or update the pages it belongs to. A new config repo (gateway, access policy, deployment) updates the component it configures. |
+| A listed repo that is gone, archived or now excluded | **Source removed**, as in the T0 table. |
+| A renamed repo (the host reports the rename, or a removed and an added repo have the same first commit) | Remove + add under the new id. Say "renamed from <old>" in the changelog. |
+| The same repos | Nothing here; check each repo's revision below. |
+
+If the list can't be fetched (no MCP server, no CLI, no token), keep the recorded list, check the recorded repos individually, and say "collection `<id>` not re-listed" in the report. A failed listing never removes repos.
+
+In `--check`, report added and removed repos by name, e.g. "parcel: 2 new repos (label-api, label-api-gw), 1 archived".
 
 ## Sources
 
 Apply the source's `include`/`exclude`, `safety.exclude` and the built-in excludes (`<bigbang>/references/safety.md`) to every file list below. Changes to excluded files don't count.
 
-With `--only <id>`, check only that source, plus sources that refer to it through `<id>:<path>`.
+With `--only <id>`, check only that source, plus sources that refer to it through `<id>:<path>`. When `<id>` is a collection, check its listing and all its repos.
 
 ### `git` (remote repository)
 
@@ -89,6 +112,7 @@ Collect the results in `.bigbang/notes/changes.json`. It is working data, not co
 ```json
 {
   "t0": { "changed": true, "sources_added": ["partner-api"], "sources_removed": [], "keys": ["project.description"] },
+  "collections": { "shop": { "added": ["label-api"], "removed": ["old-poc"], "renamed": {}, "listed": true } },
   "sources": {
     "catalog-api": { "old": "a1b2c3d", "new": "e4f5a6b", "added": ["db/migrations/V4__refunds.sql"], "modified": ["src/routes/books.ts"], "deleted": [], "whole": false },
     "wiki": { "old": "sha256:…", "new": "sha256:…", "whole": true },

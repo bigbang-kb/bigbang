@@ -31,7 +31,7 @@ This skill is instructions only. Use whatever your tool offers to read files, li
 | `--all` | Every `projects/*/T0.yaml` with a completed knowledge base, one after another. Show one combined plan and confirm once. |
 | `--check` | Only report how far behind the knowledge base is. Change nothing (step 3 only). |
 | `--dry-run` | Run steps 1–5 and show the plan, then stop. Change nothing. |
-| `--only <id>` | Look for changes in that source only. Changes to the T0 itself are still applied. |
+| `--only <id>` | Look for changes in that source only: a source id, a repo id from a collection, or a collection id (its listing and all its repos). Changes to the T0 itself are still applied. |
 | `schedule` | Print the job that runs gravity on the T0's `gravity.schedule`. Follow `references/scheduling.md`. |
 
 Flags combine: `/gravity --all --check` gives a freshness table for the whole hub.
@@ -46,15 +46,15 @@ Flags combine: `/gravity --all --check` gives a freshness table for the whole hu
    - **Missing:** there is no knowledge base yet. Suggest `/bigbang` and stop.
    - **`status: in-progress`:** a bang was interrupted. Suggest `/bigbang` to resume it, and stop.
    - **`status: updating`:** a previous gravity run was interrupted. That's fine: carry on. The last completed state is still in place (see "Write the revisions last" in `knowledgebase.md`). Remember the `gravity.pages_written` list from the state: step 5 needs it.
-2. **Check the T0** exactly as `<bigbang>/SKILL.md` step 1 does: schema, unique ids, references, env vars, local paths. On an error, stop.
+2. **Check the T0** exactly as `<bigbang>/SKILL.md` step 1 does: schema, resolving `extends`, unique ids, environments, references, env vars, local paths. On an error, stop.
 
 ### Step 2: What changed in the T0
 
-Follow `references/change-detection.md` § T0. Compare the T0 with `.bigbang/T0.last.yaml`.
+Follow `references/change-detection.md` § T0. Compare the resolved T0 with `.bigbang/T0.last.yaml`.
 
 ### Step 3: What changed in the sources
 
-Follow `references/change-detection.md` § Sources. For each source you get either:
+Follow `references/change-detection.md` § Collections, then § Sources. Re-listing collections finds repos that were added, archived, removed or renamed. For each source you get either:
 - **unchanged**;
 - **lists of files** added, modified and deleted; or
 - **changed as a whole**: URL, MCP, package and command sources, which can't list files.
@@ -89,7 +89,8 @@ For every page you're about to update or delete:
 ### Step 6: Show the plan and confirm
 
 Show, in one message:
-- the T0 changes;
+- the T0 changes (including its base file, if it uses `extends`);
+- repos added to or removed from collections;
 - the changed sources, with old → new revision and the number of files;
 - the pages to update, add and delete, each with a short reason;
 - whether the skill and the HTML will be refreshed;
@@ -150,9 +151,10 @@ Write these **last** (see "Write the revisions last" in `knowledgebase.md`):
 1. `manifest.json`: updated entries, new hashes, removed pages gone, `generated` set to now.
 2. `provenance.json`: replace the entries of every page written, and drop deleted pages.
 3. `inventory/<id>.json` for changed `local` sources. Delete inventories of removed sources.
-4. `T0.last.yaml`: a byte-for-byte copy of the current T0.
+4. `T0.last.yaml`: the current T0, resolved with its base when it uses `extends` (as bigbang step 9).
 5. `state.json`:
    - new revisions and `t0_hash`;
+   - `collections` with the new repo lists;
    - removed sources gone;
    - a `history` entry;
    - `"status": "complete"`;

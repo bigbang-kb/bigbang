@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=../t0.schema.json
+#
+# Example: a base file for a company hub. Fictional; every name and URL is made up.
+#
+# A hub keeps every project's T0 in one repository:
+#
+#   hub/
+#     T0.base.yaml            <- this file
+#     projects/
+#       parcel/T0.yaml        extends: ../../T0.base.yaml
+#       billing/T0.yaml       extends: ../../T0.base.yaml
+#
+# What a base may hold: what many projects share. Environments, conventions,
+# glossary, shared and docs sources, live systems, safety and knowledgebase
+# defaults. Never a project or project sources.
+#
+# How it merges into a project's T0:
+#   - maps (environments, glossary, sources.shared, sources.docs, live, safety,
+#     knowledgebase) merge by key; the project's T0 wins when both set the same key;
+#   - lists (conventions) are joined, base first.
+# bigbang and gravity always work on the merged result, so a change here reaches
+# every project that extends it on its next /gravity run.
+
+bigbang: 1
+base: true
+
+environments:
+  stage: Stage
+  test: { name: Customer test, sites: [dc-north, dc-south] }
+  prod: { name: Production, sites: [dc-north, dc-south] }
+
+conventions:
+  - "External requests go API gateway -> load balancer -> the service's VMs. The load balancer only passes traffic through."
+
+glossary:
+  DC: Data centre. The company runs two, dc-north and dc-south.
+
+sources:
+  shared:
+    logging-lib:
+      from: https://git.example.com/projects/PLATFORM/repos/logging-lib
+      notes: Company logging library. Sets the log format and the index each service logs to.
+    security-lib: https://git.example.com/projects/PLATFORM/repos/security-lib
+    gateway-platform:
+      from: mcp://wiki/spaces/GATEWAY
+      notes: How the company API gateway works, and how teams configure it.
+
+live:
+  logs:
+    via: mcp://logs
+    urls:
+      stage: https://logs-stage.example.com
+      test: https://logs.example.com
+      prod: https://logs.example.com
+    notes: "Services log to index <project>_<service>; test and prod share one instance, filter on env."
+  monitoring:
+    urls: { all: https://monitoring.example.com }
+    notes: Application monitoring and traces. No MCP access yet, so share links.
+
+safety:
+  commands: ask
+  live: allow

@@ -1,7 +1,7 @@
 ---
 title: "Catalog API (HTTP)"
 summary: "REST API for books and authors, plus the internal stock reservation endpoint."
-sources: [catalog-api, public-gateway]
+sources: [catalog-api, platform]
 updated: 2026-12-13
 ---
 
@@ -20,6 +20,10 @@ _Table: method | path | purpose | owner component._
 ## Gateway exposure
 
 _Public route -> upstream, plugins (rate limits, CORS, caching), per environment._
+
+## Access
+
+_Who may call it (clients, scopes, roles) and how they authenticate, per environment. Links to security.md._
 
 ## Main models
 

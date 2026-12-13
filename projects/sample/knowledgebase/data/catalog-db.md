@@ -1,7 +1,7 @@
 ---
 title: "Catalog database"
 summary: "PostgreSQL schema owned by catalog-api: books, authors, stock_reservations; managed with Flyway."
-sources: [catalog-db, catalog-api, platform]
+sources: [catalog-api, platform]
 updated: 2026-12-13
 ---
 

@@ -22,13 +22,20 @@ knowledgebase/
   index.md               Start here. What the project is, and a map of every page.
   overview.md            Purpose, users, capabilities, tech stack, system context diagram.
   architecture.md        Components, how they communicate, main flows, deployment view.
-  components/<id>.md     One per code source (repos group, plus any other source that is code).
+  components/<id>.md     One per component: each project source whose role is code
+                         (api, batch, service, frontend, library). Config repos
+                         (gateway, access policy, database, deployment) don't get
+                         their own page; they appear on the pages they configure.
   components/<id>/<module>.md   deep only: one per significant module of a component.
   apis/<name>.md         One per API: a spec, a gateway config, or an undocumented API found in code.
   data/<name>.md         One per database/schema.
   build-and-deploy.md    Pipelines, artifacts, registries, environments, release flow.
-  infrastructure.md      Hosts, VMs, clusters, networking, managed services, per environment.
-  operations.md          Logging, dashboards, alerts, SLOs, runbooks, on-call.
+  infrastructure.md      Hosts, VMs, clusters, networking, managed services, and the
+                         deployment inventory, per environment and site.
+  security.md            Who can call what and how they prove who they are.
+  operations.md          Logging, dashboards, alerts, batch schedules, runbooks, on-call,
+                         and the live systems the assistant can look things up in.
+  platforms.md           Other teams' libraries and platforms this project uses (shared sources).
   development.md         Local setup, conventions, testing, contributing.
   decisions.md           Architecture decisions (ADRs) and other recorded decisions.
   glossary.md            Project terms.
@@ -100,6 +107,8 @@ Note from the team: the nightly export job is being retired in Q1; don't build o
 
 **Inferences** are conclusions not stated directly in any source. Write them as `(inferred from [..], [..])`.
 
+**Conventions** from the T0 are cited `[T0:conventions.<n>]`, numbered from 1. Corrections in `notes` are cited by their key, e.g. `[T0:sources.project.parcel.per_repo.booking-api-v1.notes]`.
+
 **When sources disagree,** describe both with citations, and add the conflict to `open-questions.md`. For example, the OpenAPI spec lists an endpoint that the router doesn't implement.
 
 ## What each page contains
@@ -109,10 +118,10 @@ Note from the team: the nightly export job is being retired in Q1; don't build o
 2. **Start here:** links to `overview.md`, `architecture.md` and `development.md`.
 3. **Map:** a table of every page in the KB (link | summary), grouped as:
    - Understand;
-   - Components;
+   - Components, sub-grouped by inferred role (APIs, batch jobs, front ends, services, libraries) when there are more than ~10;
    - APIs;
    - Data;
-   - Build and run;
+   - Build and run (build-and-deploy, infrastructure, security, operations, development, platforms);
    - Reference (changelog, decisions, glossary, sources, open questions).
 4. **Project facts:** team, owners and links from T0.
 5. A line saying when it was generated, at what depth, and from how many sources, plus "kept up to date by /gravity", linking to `changelog.md`.
@@ -124,29 +133,34 @@ Note from the team: the nightly export job is being retired in Q1; don't build o
 - How it works, in plain terms: the main user or business journeys, step by step, without technical terms, e.g. "A customer searches, adds books to the basket, pays; the warehouse is told to ship". Name the business rules visible in the sources, with citations.
 - Tech stack: a table of layer | technology | where
 - System context diagram: the project, its users, and external systems
-- Environments: a list, if known
+- Environments: a list with their sites, from T0 `environments` and the sources
 
 **architecture.md**
-- Components: a table of component | kind (service, UI, library, worker, job) | language | responsibility | page link
+- Components: a table of component | role (inferred: api, batch, service, frontend, library) | exposure (external, internal) | language | responsibility | page link. With many components, one table per role.
 - Communication: sync/async calls, protocols, the gateway, shared databases; a diagram of components and their calls
 - Main flows: 2–5 key user or business flows as Mermaid sequence diagrams, each with numbered steps and citations
 - Deployment view: what runs where, linking to `infrastructure.md`
-- Cross-cutting concerns: auth, config, logging, error handling
+- Cross-cutting concerns: auth (link to `security.md`), config, logging, error handling, and the shared libraries that provide them (link to `platforms.md`)
+- Conventions: the T0 `conventions` that shape the architecture, cited
 
 **components/\<id\>.md**
 - Responsibility
+- What it is: role, exposure, and the evidence, e.g. "An external API (inferred from its OpenAPI spec and the public route in booking-api-gw)". Wrong inferences are corrected by T0 `notes`, which win.
 - Structure: important folders and files and what they do
-- Entry points and interfaces: APIs it serves, events it consumes and produces, CLI commands
-- Dependencies: other components, databases, external services, key libraries
+- Entry points and interfaces: APIs it serves, events it consumes and produces, CLI commands; for a batch job, its trigger and schedule
+- Dependencies: other components, databases, external services, key libraries (shared libraries link to `platforms.md`)
+- Related sources: a table of source | what it holds for this component (gateway config, access policy, database migrations, deployment) | link, so the config repos of a component are found from its page
 - Configuration: a table of env var/key | purpose | default — names only, never secret values
 - Build, run and test: commands from manifests and CI
 - Publishes: the packages and images it produces
+- Where it runs and how to observe it: a table per environment (and site) of hosts, cluster or namespace | how it is deployed | gateway route | log identifiers (index, source, service name) | dashboards and alerts. Name the live system for each (by its T0 id) and its link for that environment when the T0 has one. This is what lets the assistant go from a question to the right log search or host.
 - Notes and gotchas: from T0 `notes`, READMEs and TODOs that matter
 
 **apis/\<name\>.md**
 - Overview: style (REST, GraphQL, gRPC, events), base URL/path, version, auth
 - Operations: a table of method | path | purpose | owner component
 - Gateway exposure: public route → upstream, plugins (auth, rate limits, CORS), per environment
+- Access: who may call it (clients, scopes, roles), how callers authenticate, per environment; from access-policy and gateway sources. Link to `security.md`.
 - Main models: important request/response shapes, briefly
 - Consumers: who calls it, from code or config
 - Differences between spec and implementation, if any
@@ -161,25 +175,45 @@ Note from the team: the nightly export job is being retired in Q1; don't build o
 **build-and-deploy.md**
 - Pipelines: per pipeline — trigger | stages | outputs, with a diagram when there are several stages
 - Artifacts: a table of artifact | kind (image, package, bundle) | produced by | published to
-- Registries: from the `registries` sources and CI publish steps
+- Registries: where artifacts are published, from build files and CI publish steps
 - Environments and promotion: how a change reaches each environment
 - Required secrets and variables: names only
 - Release and versioning
 
 **infrastructure.md**
 - Runtime: per environment, what runs where (VMs, clusters, serverless, managed services)
+- Deployment inventory: a table of component | environment | site | hosts, cluster or namespace | deployed by (Chef role, Habitat service group, Helm release, pipeline job), each row cited. Inferred from deployment configs; where a hand-kept inventory in `docs` disagrees, show the config's version and add the conflict to `open-questions.md`.
 - Infrastructure as code: tools, where the code lives, how it is applied
 - Networking: ingress, gateway, DNS names, ports
 - Managed services: databases, queues, caches, storage
 - Diagram: a deployment diagram
+
+**security.md**
+- In plain terms: who and what can use the project's APIs and portals, and how they prove who they are
+- Authentication: mechanisms per entry point (OAuth/OIDC, API keys, mTLS, sessions), identity providers, token lifetimes when stated
+- Access per API: a table of API | client or role | allowed operations or scopes | environment, from access-policy, gateway and code sources
+- Internal and external exposure: what is reachable from outside, and through which route
+- Certificates and secrets handling: which components need certificates or secrets and where they come from (names, issuers, expiry dates if stated). Never key or certificate material, never secret values.
+- Shared security libraries and platforms in use: link to `platforms.md`
+
+**platforms.md**
+One section per `shared` source:
+- What it is, in one or two plain sentences
+- How this project uses it: which components, which version, which parts of its API or config, citing this project's code and the shared source
+- Conventions it imposes on this project, e.g. a log format, required headers, gateway config structure
+- Owner and where to ask, if known
+- Its own knowledge base: if the hub has a bigbang project for it (a `projects/<slug>/` with the same source), link to it and say its skill can be asked directly
+If there are no `shared` sources, the page lists the external platforms the project depends on as found in the code, briefly, and says they are not read.
 
 **operations.md**
 - Logging: where logs go, indexes and sources, the useful fields
 - Dashboards: a table of dashboard | what it shows | link or path
 - Alerts: a table of alert | condition | severity | meaning | runbook
 - SLOs
+- Batch jobs and schedules: a table of job | what it does | schedule or trigger | depends on | on failure, citing code, scheduler definitions and docs
 - Runbooks: summaries with links to the full source
 - On-call and escalation: from T0 links and docs
+- Live systems: a table of T0 `live` id | what it is for | how the assistant reaches it (MCP, command, links only) | links per environment, from the T0. Say that the assistant can look things up in them at question time.
 
 **development.md**
 - Prerequisites
@@ -198,7 +232,7 @@ A table of term | meaning | where it appears.
 - Include the technical terms the plain-language pages link to, explained for non-engineers.
 
 **sources.md**
-- A table of id | group | from | revision | status (read / skipped / failed) | files read.
+- A table of id | section | from | revision | status (read / skipped / failed) | files read. Repos from a collection are listed under a row for the collection (its `from`, repo count, filter).
   - `from` is redacted if it contains credentials.
 - Then, per failed or skipped source, the reason.
 
@@ -263,14 +297,40 @@ Written last. The format:
       "summary": "TypeScript/Express service that owns books, authors and stock.",
       "kind": "component",
       "sources": ["catalog-api", "platform"],
-      "hash": "sha256:…"
+      "hash": "sha256:…",
+      "component": {
+        "role": "api",
+        "exposure": "external",
+        "related": [
+          { "source": "catalog-gw", "as": "gateway-config" },
+          { "source": "catalog-db", "as": "database" }
+        ],
+        "deployed": [
+          { "env": "prod", "site": "eu-1", "where": "cluster shop-prod, namespace catalog" }
+        ],
+        "evidence": [
+          "catalog-api:openapi.yaml (OpenAPI spec)",
+          "platform:gateway/kong.yaml#L12 (public route /books)"
+        ],
+        "corrected_by": null
+      }
     }
   ],
   "sources": [
-    { "id": "catalog-api", "group": "repos", "revision": "sha256:…", "status": "read" }
+    { "id": "catalog-api", "section": "project", "revision": "sha256:…", "status": "read" }
   ]
 }
 ```
+
+`component` is present on `component` pages only. It records what bigbang **inferred** (see "Inferring roles and relations" in `sources.md`), so the inference is visible and stable:
+- `role`: `api`, `batch`, `service`, `frontend` or `library`;
+- `exposure`: `external`, `internal` or `none`;
+- `related`: the config and other sources that belong to it, with what each one holds (`gateway-config`, `access-policy`, `database`, `deployment`, `docs`, `other`);
+- `deployed`: one entry per environment and site, when known;
+- `evidence`: short citations for the above;
+- `corrected_by`: the T0 key whose `notes` overrode an inference, or `null`.
+
+`/gravity` keeps these values unless new evidence changes them (`impact.md`).
 
 `kind` is one of:
 
@@ -285,7 +345,9 @@ Written last. The format:
 | `data` | `data/<name>.md` |
 | `build` | `build-and-deploy.md` |
 | `infrastructure` | `infrastructure.md` |
+| `security` | `security.md` |
 | `operations` | `operations.md` |
+| `platforms` | `platforms.md` |
 | `development` | `development.md` |
 | `decisions` | `decisions.md` |
 | `glossary` | `glossary.md` |
@@ -301,8 +363,9 @@ Written last. The format:
 .bigbang/
   state.json             run state (below)                              committed
   provenance.json        page → cited files with hashes (below)         committed
-  T0.last.yaml           byte-for-byte copy of T0 at the last
-                         completed run; /gravity diffs T0 against it    committed
+  T0.last.yaml           the T0 at the last completed run (resolved,
+                         with the base merged in, when it uses extends);
+                         /gravity diffs T0 against it                   committed
   inventory/<id>.json    file list with hashes, for local sources
                          that are not in a git work tree                committed
   .gitignore             contains: cache/ and notes/
@@ -336,22 +399,41 @@ Git sources don't need one: `/gravity` uses `git diff` between revisions.
   "started": "2026-12-13T10:30:00Z",
   "finished": "2026-12-13T10:42:00Z",
   "t0_hash": "sha256:…",
+  "extends": null,
   "slug": "sample",
   "depth": "standard",
   "completed_steps": [1, 2, 3, 4, 5, 6, 7, 8, 9],
   "sources": {
     "catalog-api": {
-      "group": "repos",
+      "section": "project",
       "kind": "local",
       "revision": "sha256:…",
       "status": "read",
       "files_read": 23
     },
     "wiki": {
-      "group": "docs",
+      "section": "docs",
       "kind": "mcp",
       "status": "failed",
-      "reason": "MCP server 'confluence' not connected"
+      "reason": "MCP server 'wiki' not connected"
+    },
+    "orders-gw": {
+      "section": "project",
+      "collection": "shop",
+      "kind": "git",
+      "from": "git@git.example.com:shop/orders-gw.git",
+      "revision": "4f1c2d…",
+      "status": "read",
+      "files_read": 6
+    }
+  },
+  "collections": {
+    "shop": {
+      "from": "https://git.example.com/projects/SHOP",
+      "listed_via": "mcp",
+      "listed": "2026-12-13T10:31:00Z",
+      "repos": { "orders-gw": "orders-gw", "catalog-api": "catalog-api" },
+      "skipped": { "old-poc": "archived", "shop-sandbox": "excluded by repos" }
     }
   },
   "install": {
@@ -383,7 +465,10 @@ Git sources don't need one: `/gravity` uses `git diff` between revisions.
   - `git`: the commit SHA;
   - `local-git`: the commit SHA, with `-dirty` added when there were uncommitted changes;
   - all other kinds: `sha256:` plus a content hash.
-- **`t0_hash`** is the SHA-256 of the T0 file's bytes. `/gravity` uses it to notice that T0 itself changed.
+- **`t0_hash`** is the SHA-256 of `T0.last.yaml`: the T0's bytes, or the resolved T0 when it uses `extends`. `/gravity` uses it to notice that T0 (or its base) changed.
+- **`extends`** is the base file's path relative to the T0, or `null`.
+- **`collection`** on a source names the collection it was expanded from; such sources also record their `from`.
+- **`collections`** has one entry per collection: how and when it was listed, `repos` (repo name on the host → source id) and `skipped` repos with the reason.
 - **`install.path`** is relative to the folder the tool was running in, or absolute. It is `null` if not installed.
 - **`history`** gets one entry per completed run, oldest first. `pages` is the number of pages written or changed in that run.
 

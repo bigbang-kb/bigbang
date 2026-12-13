@@ -1,7 +1,7 @@
 ---
 title: "Operations"
-summary: "Logs in Splunk, Grafana dashboards, Prometheus alerts with their runbooks, and on-call."
-sources: [alerts, dashboards, logs, handbook, support-sla]
+summary: "Logs, dashboards, Prometheus alerts with their runbooks, batch jobs, on-call, and the live systems the assistant can look things up in."
+sources: [platform, handbook, support-sla]
 updated: 2026-12-13
 ---
 
@@ -25,6 +25,10 @@ _Table: alert | condition | severity | meaning | runbook._
 
 _Targets and how they are measured._
 
+## Batch jobs and schedules
+
+_Table: job | what it does | schedule or trigger | depends on | on failure (e.g. the nightly stock sync)._
+
 ## Runbooks
 
 _Summaries with links to the full runbooks._
@@ -32,3 +36,7 @@ _Summaries with links to the full runbooks._
 ## On-call and escalation
 
 _Rotation, escalation path, support SLAs._
+
+## Live systems
+
+_Table from T0 live: logs, dashboards, tickets | what each is for | how the assistant reaches it | links per environment._

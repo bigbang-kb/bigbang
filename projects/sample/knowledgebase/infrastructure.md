@@ -1,7 +1,7 @@
 ---
 title: "Infrastructure"
 summary: "AWS EKS clusters per environment, RDS PostgreSQL, Amazon MQ (RabbitMQ), the Helm chart and Terraform."
-sources: [platform, cluster]
+sources: [platform, cluster, pipelines]
 updated: 2026-12-13
 ---
 
@@ -12,6 +12,10 @@ updated: 2026-12-13
 ## Runtime
 
 _Per environment: what runs where, replicas, resources._
+
+## Deployment inventory
+
+_Table: component | environment | site | cluster and namespace | deployed by (Helm release, pipeline job)._
 
 ## Infrastructure as code
 

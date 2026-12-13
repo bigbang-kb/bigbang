@@ -1,7 +1,7 @@
 ---
 title: "Storefront"
 summary: "React + Vite website for browsing, searching and checking out; served by nginx; calls the API only through the gateway."
-sources: [storefront]
+sources: [storefront, pipelines, platform]
 updated: 2026-12-13
 ---
 
@@ -13,6 +13,10 @@ updated: 2026-12-13
 
 _What this component owns and what it doesn't._
 
+## What it is
+
+_Role and exposure as inferred, with the evidence, e.g. 'An external API (inferred from its OpenAPI spec and the public route in platform/gateway/kong.yaml)'._
+
 ## Structure
 
 _Important folders and files and what they do._
@@ -23,7 +27,11 @@ _Endpoints served, events produced or consumed, CLI commands._
 
 ## Dependencies
 
-_Other components, databases, queues, external services, key libraries._
+_Other components, databases, queues, external services, key libraries (shared ones link to platforms.md)._
+
+## Related sources
+
+_Table: source | what it holds for this component (gateway config, database migrations, deployment) | link._
 
 ## Configuration
 
@@ -36,6 +44,10 @@ _Commands from the manifest and CI._
 ## Publishes
 
 _Images and packages it produces._
+
+## Where it runs and how to observe it
+
+_Per environment and site: cluster and namespace | deployed by | gateway route | log index (live system 'logs') | dashboards and alerts, with links._
 
 ## Notes and gotchas
 

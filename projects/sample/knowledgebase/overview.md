@@ -1,7 +1,7 @@
 ---
 title: "Overview"
 summary: "What the bookshop does, who uses it, its capabilities and tech stack, with a system context diagram."
-sources: [storefront, catalog-api, orders-service, handbook, wiki]
+sources: [storefront, catalog-api, orders-service, handbook, wiki, support-sla]
 updated: 2026-12-13
 ---
 
@@ -35,4 +35,4 @@ _Mermaid diagram: shoppers, storefront, gateway, services, warehouse, payment pr
 
 ## Environments
 
-_staging and prod, and how they differ._
+_staging and prod (sites eu-1 and eu-2), and how they differ._

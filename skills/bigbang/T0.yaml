@@ -15,8 +15,16 @@
 # and, when it can, installs the skill into the AI tool you ran it from
 # (e.g. .claude/skills/ in Claude Code).
 #
+# T0 says WHERE to look, what NO source contains, and CORRECTIONS. bigbang
+# works out the rest from the contents: which repos are APIs, batch jobs,
+# libraries or front ends; what is internal or external; which config repo
+# belongs to which component; where everything is deployed. It records what it
+# inferred, with evidence. If it gets something wrong, correct it with `notes`.
+#
 # Everything marked "optional" can be deleted. Never put secrets in this file:
 # use ${env:NAME} and keep the value in an environment variable.
+# For a large project (a whole Bitbucket project or GitHub org, several
+# environments, live log and monitoring systems), see examples/large-project.T0.yaml.
 
 # Required. T0 format version.
 bigbang: 1
@@ -33,78 +41,103 @@ project:
   # links:                            # optional, anything useful to point people to
   #   tracker: https://tracker.example.com/MYPROJ
   #   chat: "#myproject-dev"
-  #   oncall: https://oncall.example.com/myproject
 
 # Optional. Project terms the AI would otherwise guess wrong.
 # glossary:
 #   Term: What it means in this project
 
-# Required. Where bigbang reads from, grouped by kind. At least one source.
+# Optional. The project's environments and the sites (data centres, regions)
+# each one runs in. Ids are used by `env` on sources and `urls` on live systems.
+# environments:
+#   test: Test
+#   prod: { name: Production, sites: [dc1, dc2] }
+
+# Optional. Facts no source contains, in plain language. bigbang treats them
+# as true and cites them as [T0:conventions.1], [T0:conventions.2], ...
+# conventions:
+#   - "Requests reach the services through the API gateway, then a load balancer that only passes traffic through."
+#   - "Batch job schedules are documented in the wiki, not in the repos."
+
+# Required. What bigbang reads to build the knowledge base, in three sections.
+# You only need the ones that apply; most small projects just need `project`.
+#
+#   project   This project's own material, documented in full: its repos and its
+#             configuration wherever it is kept (e.g. its gateway or access-policy
+#             config in another team's repository).
+#   shared    Other teams' libraries and platforms this project uses: shared
+#             frameworks, the API gateway, an access service. Documented only as
+#             far as this project uses them.
+#   docs      Written documentation: wiki spaces, design documents, ADRs, runbooks.
+#             Where code and docs disagree, code wins and the conflict is recorded.
 #
 # Each entry is   <id>: <from>   or   <id>: { from: ..., <options> }
-# Ids are your names for sources, unique across all groups. The knowledge base
-# cites them, and /gravity tracks changes by them, so don't rename them casually.
+# Ids are names you choose, unique across all sections. The knowledge base cites
+# them and /gravity tracks changes by them, so don't rename them casually.
 #
 # What <from> can be:
 #   ../my-app  ./x  C:/x  /x          local folder or file
 #   git@host:org/repo.git             git repo (also https://...git, Bitbucket, GitHub, GitLab...)
+#   https://git.example.com/projects/KEY
+#   https://github.com/my-org         a whole project, org or group: every repo in it
+#   ../all-my-clones                  a folder holding several git repos: every repo in it
 #   https://docs.example.com/x        a web page or spec URL
 #   app:docs/openapi.yaml             a path inside another source (<id>:<path>)
-#   mcp://confluence/spaces/MYPROJ    through an MCP server your AI tool already has
+#   mcp://wiki/spaces/MYPROJ          through an MCP server your AI tool already has
 #   npm:@org/pkg  maven:g:a  pypi:x   a package (also nuget:, helm:, oci:registry/image)
 #   "$ <command>"                     a command whose output is the artifact (asks first)
 #
 # Options for the long form (all optional):
 #   ref:      git branch, tag or commit (default: the repo's default branch)
-#   include:  [globs]  only read these paths
-#   exclude:  [globs]  skip these paths
-#   type:     hint if auto-detection might get it wrong (jenkins, kong, flyway, splunk...)
-#   env:      which environment it describes (dev, staging, prod...)
-#   notes:    anything the AI should know (legacy? source of truth for X?)
+#   include:  [globs]  only read these files
+#   exclude:  [globs]  skip these files
+#   type:     hint if auto-detection might get it wrong (flyway, chef, openapi...)
+#   env:      environment id(s) it describes, e.g. prod or [test, prod]
+#   depth:    quick | standard | deep, overrides knowledgebase.depth
+#   notes:    anything the AI should know or correct (legacy? source of truth for X?)
+#
+# Extra options when <from> is a whole project, org or folder (a "collection"):
+#   repos:    [globs]  which repos, e.g. ["*", "!*-sandbox"]  (default: all, archived skipped)
+#   per_repo: { <repo name or glob>: { notes, depth, ref, ... } }
+#   prefix:   only if repo names clash with another source, e.g. auth-
+# Each repo in a collection becomes its own source, with the repo name as its id.
 sources:
 
-  # Code. CI files, Dockerfiles, API specs, migrations, IaC and docs INSIDE these
-  # repos are found automatically. For most projects, this is the only group needed.
-  repos:
+  project:
     app: ../my-app
     # api:
-    #   from: git@bitbucket.org:myorg/myproject-api.git
+    #   from: git@git.example.com:my-org/myproject-api.git
     #   ref: main
-    #   exclude: ["**/test-fixtures/**"]
     #   notes: Main backend service
+    # all:                            # or every repo in a project/org at once
+    #   from: https://git.example.com/projects/MYPROJ
+    #   repos: ["*", "!*-sandbox"]
+    #   per_repo:
+    #     old-api: { notes: "Deprecated; replaced by api." }
 
-  # The groups below are only for artifacts that live OUTSIDE the repos above.
+  # shared:
+  #   auth-lib: git@git.example.com:platform/auth-lib.git
 
-  # ci:                               # shared pipeline libraries, external jobs
-  #   shared-pipelines: git@bitbucket.org:myorg/pipeline-library.git
-
-  # registries:                       # packages and images published or consumed
-  #   client-sdk: npm:@myorg/myproject-sdk
-  #   image: oci:registry.example.com/myorg/myproject-api
-
-  # apis:                             # API specs and gateway configs
-  #   gateway: { from: ../platform-config/gateway/myproject.yaml, type: kong, env: prod }
-
-  # databases:                        # schema only, never row data
-  #   main-db: { from: "api:db/migrations", type: flyway }
-  #   live-db: "$ pg_dump --schema-only ${env:MYPROJECT_DB_URL}"
-
-  # docs:                             # wikis, doc folders, ADRs, runbooks
-  #   wiki: mcp://confluence/spaces/MYPROJ
+  # docs:
+  #   wiki: mcp://wiki/spaces/MYPROJ
   #   adrs: ../architecture/adr
 
-  # infra:                            # Terraform, Helm, Kubernetes, Ansible, VMs
-  #   helm: ../platform-config/helm/myproject
-  #   vms: ../ansible/inventories/myproject
-
-  # observability:                    # logs, dashboards, alerts, SLOs
-  #   splunk: mcp://splunk/apps/myproject
-  #   dashboards: ../platform-config/grafana/myproject
-
-  # other:                            # anything else; say what it is in notes
-  #   pricing-rules:
-  #     from: ../business/pricing-rules.xlsx
-  #     notes: Source of truth for the discount rules applied by the api
+# Optional. Systems the project assistant may look things up in when someone
+# asks a question: logs, monitoring, metrics, tickets. The assistant decides
+# when they help. They are not read to build the knowledge base (bigbang may
+# note identifiers from them, like log index names, never data).
+#
+#   via:    how to reach it: mcp://<server>[/<scope>] or "$ <command>".
+#           Leave it out if there's no access; the assistant then shares
+#           links and ready-to-run queries instead.
+#   urls:   links people can open, per environment id (or `all`)
+#   env:    environments it may be queried for (default: all)
+#   notes:  what it's for and how to query it
+# live:
+#   logs:
+#     via: mcp://logs
+#     urls: { test: https://logs-test.example.com, prod: https://logs.example.com }
+#     notes: "Each service logs to index myproject_<service>."
+#   tickets: mcp://tracker/projects/MYPROJ
 
 # Optional. How the knowledge base is built.
 # knowledgebase:
@@ -127,12 +160,17 @@ sources:
 #   schedule: "0 6 * * 1-5"           # needed when triggers includes schedule;
 #                                     # /gravity prints the job for you to set up
 
-# Optional. Guards for what goes into the knowledge base.
+# Optional. Guards for the knowledge base and the assistant.
 # safety:
 #   redact_secrets: true              # scrub tokens, keys and connection strings
-#   commands: ask                     # "$ ..." sources: ask | allow | deny
+#   commands: ask                     # "$ ..." sources and live systems: ask | allow | deny
+#   live: allow                       # live lookups by the assistant: allow | ask | deny
 #   exclude: ["**/secrets/**"]        # added to the built-in defaults (.env, keys, certs...)
 
-# Reserved for later. Ignored today.
-# extends: ../_shared/T0.base.yaml    # shared org-wide sources
-# universe: {}                        # phase 2: the project's agent in the universe app
+# Optional. Inherit what many projects share (environments, conventions,
+# shared and docs sources, live systems, safety) from a base file with
+# `base: true`. This file wins where both set the same id.
+# extends: ../T0.base.yaml
+
+# Reserved for phase 2: the project's agent in the universe app. Ignored today.
+# universe: {}

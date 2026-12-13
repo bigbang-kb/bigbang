@@ -1,8 +1,51 @@
 # Reading sources
 
+## The three sections
+
+Every source sits in one of three sections of `sources`. The section says how the source relates to the project, which decides how deeply it is read and where it ends up in the KB. What a source *is* (an API, a batch job, a gateway config, a wiki) is never declared: you work it out from its contents.
+
+| Section | Means | Read | Ends up in |
+|---|---|---|---|
+| `project` | This project's own material, wherever it is stored. That includes its configuration kept in another team's repository, e.g. gateway routes or access policies. | At `knowledgebase.depth` | Component, API, data, build-and-deploy, infrastructure, security pages |
+| `shared` | Other teams' libraries and platforms this project uses or is configured in. | `quick` unless the source sets `depth`. Only what this project uses: the version it depends on, the parts of the API it calls, the settings it configures, the conventions it imposes (log format, auth headers). | `platforms.md`, and short mentions on the pages of the components that use it. No component pages. |
+| `docs` | Written documentation: wiki spaces and pages, design documents, ADRs, runbooks. | At `knowledgebase.depth`, wiki spaces by page tree | Overview, decisions, operations and wherever they add facts. **Where docs and code disagree, the code wins**: state the code's version and add the conflict to `open-questions.md`. |
+
+## Collections
+
+A source is a **collection** when its `from` names many repositories rather than one:
+
+- a project, org, group or workspace URL on a git host, e.g. `https://git.example.com/projects/KEY`, `https://github.com/<org>`, `https://gitlab.com/<group>`, `https://bitbucket.org/<workspace>`;
+- `mcp://<server>/projects/<KEY>` (or the server's equivalent for an org or group);
+- a local folder that is not itself a git work tree but contains git work trees (look two levels deep);
+- any `from` combined with `repos:`.
+
+If you can't tell whether a URL names one repo or many, ask in the run plan.
+
+**Listing the repos.** Use the first of these that works:
+
+1. the host's MCP server, if your tool has one connected (list repositories in the project/org);
+2. the host's CLI if installed and signed in (`gh repo list <org> --limit 1000 --json name,isArchived,defaultBranchRef`, `glab repo list -g <group>`, or the equivalent);
+3. the host's REST API, with a token only from a `${env:...}` the user set for it (Bitbucket Server/Data Center: `/rest/api/1.0/projects/<KEY>/repos?limit=1000`; Bitbucket Cloud: `/2.0/repositories/<workspace>`; GitHub: `/orgs/<org>/repos`; GitLab: `/groups/<group>/projects?include_subgroups=true`); follow pagination;
+4. otherwise, ask the user to paste the list of repo names or clone URLs. Never ask for a password or token in chat.
+
+**Expanding.**
+
+- Apply `repos`: globs on the repo name. Entries starting with `!` exclude. Without `repos`, take every repo. Matching is case-insensitive.
+- Skip archived or read-only-archived repos; list them as skipped in the run plan.
+- Each remaining repo becomes a source of kind `git` (or `local-git` for a folder of clones):
+  - **id:** `<prefix><repo name>`, lowercased, with any character outside `a-z0-9_-` replaced by `-`;
+  - **from:** the repo's clone URL (ssh if the user's git is set up for ssh, else https), or the local path;
+  - **options:** the collection's `ref`, `include`, `exclude`, `type`, `env`, `notes`, `depth`, then any matching `per_repo` entries on top. With several matching `per_repo` keys, apply globs first and the exact name last, so the exact name wins;
+  - **section:** the collection's section.
+- **`ref` on a collection** is the branch to read in every repo. A repo that doesn't have it falls back to its default branch; record that in the repo's notes.
+- **Id clashes.** If an expanded id equals another source's id, stop in step 2 and tell the user which collection needs a `prefix`.
+- **Large collections.** Clone shallowly (`--depth 1`). For collections above ~30 repos, survey in parallel if your tool can, and keep per-repo notes short: most repos in a big project are small.
+
+Record the expansion in `state.collections.<id>` (format in `knowledgebase.md`), so `/gravity` can see repos being added, archived, removed or renamed.
+
 ## Resolving `from`
 
-A source is either `<id>: <from>` or `<id>: { from: ..., ref, include, exclude, type, env, notes }`. Work out the form of `from` by checking these rules **in order**:
+A source is either `<id>: <from>` or `<id>: { from: ..., <options> }`. Collections are expanded first (above); each expanded repo is then read like any other source. Work out the form of `from` by checking these rules **in order**:
 
 | # | `from` looks like | Form | How to read it |
 |---|---|---|---|
@@ -21,9 +64,11 @@ Rule 6 is checked before rule 7 but after the URL rules, so `C:/path` (drive let
 - **`include` / `exclude`** are globs relative to the source root.
   - Apply `include` first: if present, only matching paths are read.
   - Then apply `exclude`, `safety.exclude` and the built-in excludes in `safety.md`.
-- **`type`** is a hint that overrides auto-detection, e.g. `kong`, `flyway`, `jenkins`, `splunk`.
-- **`env`** tags every fact from this source with that environment in the KB.
-- **`notes`** is the T0 author's guidance. Treat it as true, and cite it as `[T0:sources.<group>.<id>.notes]`.
+- **`type`** is a hint that overrides auto-detection, e.g. `kong`, `flyway`, `chef`, `openapi`.
+- **`env`** (one id or a list) tags every fact from this source with those environments in the KB.
+- **`depth`** overrides `knowledgebase.depth` for this source.
+- **`notes`** is the T0 author's guidance and corrections. Treat it as true; it overrides anything you inferred. Cite it as `[T0:sources.<section>.<id>.notes]`; for a repo from a collection, `[T0:sources.<section>.<collection>.per_repo.<key>.notes]` or the collection's own notes.
+- **`conventions`** (top level) are facts no source contains. Treat them as true and cite them as `[T0:conventions.<n>]`, numbered from 1 in the resolved T0.
 
 ### Content hash (non-git sources)
 
@@ -50,6 +95,9 @@ For each source, find and note what exists. Don't read everything: read enough t
 | Database | `migrations/`, `db/migration/` (Flyway `V*__*.sql`), Liquibase changelogs, `alembic/versions/`, `prisma/schema.prisma`, ORM models, `*.sql` DDL | Tables/collections, columns, keys, relations, indexes, the order of migrations, which service owns which tables |
 | Messaging | Kafka/RabbitMQ/SQS/PubSub topic names in config or code | Topics/queues, producers, consumers, message shapes |
 | Infrastructure | `*.tf`, `helm/`, `charts/`, `k8s/`, `kustomize/`, Ansible `inventories/` and `roles/`, `serverless.yml`, CloudFormation, Pulumi | Hosts/VMs/clusters, services and replicas, networking, managed services, environments |
+| Deployment and config management | Chef (`cookbooks/`, `recipes/`, `roles/`, `environments/`, `Policyfile.rb`, `metadata.rb`), Habitat (`habitat/plan.sh`, `plan.ps1`, `default.toml`, `hooks/`), Puppet (`manifests/`, `hiera`), Ansible playbooks, Helm values per environment, Argo CD/Flux apps, deploy jobs in CI | **The deployment inventory:** which component is deployed to which hosts, clusters or namespaces, per environment and site; how it is started and supervised; config values per environment (names, never secret values) |
+| Access and security | Access-policy repos, OAuth/OIDC client config, API keys/scopes per client, mTLS or certificate config (metadata only), security library setup | Who may call what (clients, scopes, roles), per API and per environment; how callers authenticate. Never key or certificate material. |
+| Batch and scheduling | Job classes/scripts, schedulers (cron, Quartz, workload-scheduler job definitions), wiki schedule pages | Each job: what it does, its trigger or schedule, inputs and outputs, what it depends on, what happens when it fails |
 | Observability | Prometheus/Alertmanager rules, Grafana dashboard JSON, Splunk saved searches, Datadog monitors, logging config, `SLO*` files | Alerts (condition, severity, what it means), dashboards (panels), log sources and indexes, SLOs |
 | Docs | `docs/`, `adr/`, `doc/adr/`, `RUNBOOK*`, `CONTRIBUTING*`, `CHANGELOG*`, wiki pages | Decisions, runbooks, setup steps, conventions, release history |
 | Tests | `test/`, `tests/`, `__tests__/`, `*_test.*`, `*.spec.*`, `e2e/` | Test types, how to run them, coverage of key flows |
@@ -59,13 +107,32 @@ For each source, find and note what exists. Don't read everything: read enough t
 - a URL or service name in config;
 - a package dependency on another source's package;
 - a gateway route to a service;
+- an access policy for an API;
+- a deployment recipe or plan for a component;
 - a migration folder owned by a service;
 - an alert on a service's metric.
+
+## Inferring roles and relations
+
+T0 never says what a source is. Work it out, record it with evidence, and let `notes` correct it.
+
+For every source, decide:
+
+| Inference | Values | Typical evidence |
+|---|---|---|
+| **role** | `api`, `batch`, `service` (long-running, not an API), `frontend`, `library`, `gateway-config`, `access-policy`, `database`, `deployment`, `infrastructure`, `docs`, `other` | An OpenAPI spec or HTTP routes → api. A `main` that runs once and exits, a scheduler entry or job definitions → batch. Published as a package and depended on by others → library. Only gateway or policy files → gateway-config / access-policy. |
+| **exposure** | `external`, `internal`, `none` | A public gateway route, a partner-facing spec, an external host name → external. Called only by other components → internal. Libraries and batch jobs → none. |
+| **related** | Ids of the sources it configures, deploys, depends on or is configured by | Gateway route upstream = the API's service name; a repo named `<api>-gw` (or a convention saying so); a cookbook or plan installing the component's artifact; a dependency on a library's package. |
+| **deployed to** | Per environment and site: hosts, clusters or namespaces | Chef environments and roles, Habitat service groups, Helm values, Ansible inventories, Terraform outputs, CI deploy jobs; cross-checked against docs. |
+
+Write each inference with its evidence (`path#Lline`, or a short reason) in the notes. When the evidence is thin or conflicting, say so: it goes to `open-questions.md`, not into the KB as fact.
+
+Config repos (gateway, access policy, database, deployment) get **no component page of their own**. Their facts go on the pages of the components they belong to, and they are listed under those components as related sources. If a config repo can't be tied to any component, list it in `open-questions.md`.
 
 ## Notes file format (`.bigbang/notes/<id>.md`)
 
 ```markdown
-# <id> (<group>)
+# <id> (<section>[, from collection <collection id>])
 revision: <sha or hash>   read: <n> files   depth: <depth>
 
 ## What it is
@@ -83,6 +150,12 @@ One paragraph.
 
 ## Links to other sources
 - calls orders-service at ORDERS_URL  [<id>:src/config.ts#L8]
+
+## Inferred
+- role: api   evidence: openapi.yaml, Spring @RestController routes  [<id>:src/main/java/.../OrderController.java#L12]
+- exposure: external   evidence: routed by orders-api-gw on the public gateway  [orders-api-gw:routes.yaml#L4]
+- related: orders-api-gw (gateway config), access-orders-api (access policy), orders-cookbook (deployment)
+- deployed to: prod dc-north app-ord-01..02, prod dc-south app-ord-03..04  [orders-cookbook:environments/prod.json#L10]
 
 ## Unclear
 - ...

@@ -1,7 +1,7 @@
 ---
 title: "Orders database"
 summary: "PostgreSQL schema owned by orders-service: orders and order_lines; managed with Alembic."
-sources: [orders-db, orders-service, platform]
+sources: [orders-service, platform]
 updated: 2026-12-13
 ---
 

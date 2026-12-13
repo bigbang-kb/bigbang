@@ -4,7 +4,8 @@
   "illustrative": true,
   "started": "2026-12-13T10:30:00Z",
   "finished": "2026-12-13T10:42:00Z",
-  "t0_hash": "sha256:bc5b58db1426c660c5662db71a58da98ff3c17911682060f5e7ae4f8321458dd",
+  "t0_hash": "sha256:0d73efc05593d814800dcf595b271bfc47909238814ce3a5e715c426b64e4ae4",
+  "extends": null,
   "slug": "sample",
   "depth": "standard",
   "completed_steps": [
@@ -20,118 +21,113 @@
   ],
   "sources": {
     "storefront": {
-      "group": "repos",
+      "section": "project",
       "kind": "git",
       "revision": "sha256:000000000000-illustrative",
-      "status": "read"
+      "status": "read",
+      "collection": "bookshop",
+      "from": "https://github.com/example-bookshop/storefront.git"
     },
     "catalog-api": {
-      "group": "repos",
+      "section": "project",
       "kind": "git",
       "revision": "sha256:000000000000-illustrative",
-      "status": "read"
+      "status": "read",
+      "collection": "bookshop",
+      "from": "https://github.com/example-bookshop/catalog-api.git"
     },
     "orders-service": {
-      "group": "repos",
+      "section": "project",
       "kind": "git",
       "revision": "sha256:000000000000-illustrative",
-      "status": "read"
+      "status": "read",
+      "collection": "bookshop",
+      "from": "https://github.com/example-bookshop/orders-service.git"
     },
     "ui-kit": {
-      "group": "repos",
+      "section": "project",
       "kind": "git",
       "revision": "sha256:000000000000-illustrative",
-      "status": "read"
+      "status": "read",
+      "collection": "bookshop",
+      "from": "https://github.com/example-bookshop/ui-kit.git"
     },
     "pipelines": {
-      "group": "ci",
+      "section": "project",
       "kind": "git",
       "revision": "sha256:000000000000-illustrative",
-      "status": "read"
+      "status": "read",
+      "collection": "bookshop",
+      "from": "https://github.com/example-bookshop/pipelines.git"
     },
-    "ui-kit-package": {
-      "group": "registries",
-      "kind": "package",
+    "platform": {
+      "section": "project",
+      "kind": "git",
       "revision": "sha256:000000000000-illustrative",
-      "status": "read"
-    },
-    "images": {
-      "group": "registries",
-      "kind": "package",
-      "revision": "sha256:000000000000-illustrative",
-      "status": "read"
-    },
-    "public-gateway": {
-      "group": "apis",
-      "kind": "inner",
-      "revision": "sha256:000000000000-illustrative",
-      "status": "read"
+      "status": "read",
+      "collection": "bookshop",
+      "from": "https://github.com/example-bookshop/platform.git"
     },
     "partner-api": {
-      "group": "apis",
+      "section": "project",
       "kind": "url",
       "revision": "sha256:000000000000-illustrative",
       "status": "read"
     },
-    "catalog-db": {
-      "group": "databases",
-      "kind": "inner",
+    "cluster": {
+      "section": "project",
+      "kind": "command",
       "revision": "sha256:000000000000-illustrative",
       "status": "read"
     },
-    "orders-db": {
-      "group": "databases",
-      "kind": "inner",
+    "sign-in": {
+      "section": "shared",
+      "kind": "git",
+      "revision": "sha256:000000000000-illustrative",
+      "status": "read"
+    },
+    "payments-sdk": {
+      "section": "shared",
+      "kind": "package",
       "revision": "sha256:000000000000-illustrative",
       "status": "read"
     },
     "wiki": {
-      "group": "docs",
+      "section": "docs",
       "kind": "mcp",
       "revision": "sha256:000000000000-illustrative",
       "status": "read"
     },
     "handbook": {
-      "group": "docs",
+      "section": "docs",
       "kind": "git",
-      "revision": "sha256:000000000000-illustrative",
-      "status": "read"
-    },
-    "platform": {
-      "group": "infra",
-      "kind": "git",
-      "revision": "sha256:000000000000-illustrative",
-      "status": "read"
-    },
-    "cluster": {
-      "group": "infra",
-      "kind": "command",
-      "revision": "sha256:000000000000-illustrative",
-      "status": "read"
-    },
-    "alerts": {
-      "group": "observability",
-      "kind": "inner",
-      "revision": "sha256:000000000000-illustrative",
-      "status": "read"
-    },
-    "dashboards": {
-      "group": "observability",
-      "kind": "mcp",
-      "revision": "sha256:000000000000-illustrative",
-      "status": "read"
-    },
-    "logs": {
-      "group": "observability",
-      "kind": "mcp",
       "revision": "sha256:000000000000-illustrative",
       "status": "read"
     },
     "support-sla": {
-      "group": "other",
+      "section": "docs",
       "kind": "url",
       "revision": "sha256:000000000000-illustrative",
       "status": "read"
+    }
+  },
+  "collections": {
+    "bookshop": {
+      "from": "https://github.com/example-bookshop",
+      "listed_via": "mcp",
+      "listed": "2026-12-13T10:31:00Z",
+      "repos": {
+        "storefront": "storefront",
+        "catalog-api": "catalog-api",
+        "orders-service": "orders-service",
+        "ui-kit": "ui-kit",
+        "pipelines": "pipelines",
+        "platform": "platform"
+      },
+      "skipped": {
+        "docs": "excluded by repos",
+        "bookshop-sandbox": "excluded by repos"
+      }
     }
   },
   "install": null,
@@ -139,8 +135,8 @@
     {
       "run": "bigbang",
       "finished": "2026-12-13T10:42:00Z",
-      "summary": "Knowledge base created from 19 sources.",
-      "pages": 22
+      "summary": "Knowledge base created from 13 sources.",
+      "pages": 24
     }
   ]
 }

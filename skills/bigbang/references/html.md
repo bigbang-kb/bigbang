@@ -49,7 +49,9 @@ knowledgebase/html/
    | Components | components/* |
    | APIs | apis/* |
    | Data | data/* |
-   | Build and run | build-and-deploy, infrastructure, operations, development |
+   | Build and run | build-and-deploy, infrastructure, security, operations, development, platforms |
+
+   With many components, sort the Components group by inferred role (APIs, batch jobs, front ends, services, libraries); the role is in `manifest.json`.
    | Reference | changelog, decisions, glossary, sources, open-questions |
 
 3. **Write one HTML page per markdown page.** Fill `<skill>/templates/html/page.html`:

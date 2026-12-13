@@ -18,6 +18,7 @@ binary files: images, archives, compiled artifacts, databases (*.db, *.sqlite)
 
 **Two exceptions:**
 - Lock files may be read only to confirm a dependency version. Don't summarize them.
+- Public certificates (`*.crt`, `*.cer`) may be read for **metadata only**: subject, issuer, expiry date. Private keys and keystores are never read.
 - Binary documents such as PDF, DOCX and XLSX may be read only when a source points at one directly. Use whatever your tool has for that format.
 
 ## Redaction
@@ -67,6 +68,27 @@ When unsure whether a value is a secret, redact it.
 ## MCP servers
 
 Use read operations only. Never create, update, comment on, or delete anything in the systems you read from.
+
+## Live systems
+
+The `live` systems in the T0 (logs, monitoring, metrics, tickets) are for the **project assistant at question time**, not for building the KB.
+
+**During bigbang and gravity:** don't read logs, metrics or ticket contents. You may record identifiers the sources already state, such as log index names, dashboard names and alert rules, and the links in `urls`.
+
+**In the project skill,** these rules are written into the skill, and `safety.live` sets how far it may go:
+
+| `safety.live` | The assistant |
+|---|---|
+| `allow` | May query live systems read-only when it judges that helps. The AI tool's own permission prompts still apply. |
+| `ask` | Asks the user before each lookup, saying what it will query and where. |
+| `deny` | Never queries. It may still share links and ready-to-run queries for people to run themselves. |
+
+Whatever the setting:
+- Read-only. Never acknowledge alerts, change tickets, silence monitors or write anywhere.
+- Keep queries narrow: one component, a short time range, a limited number of results.
+- Summarize what was found. Don't paste raw log lines that contain personal data (names, emails, phone numbers, addresses, account or card numbers, IP addresses tied to people); mask them if a line must be shown.
+- Results are never written into the KB, notes or any file.
+- `via` commands (`"$ ..."`) also follow `safety.commands`.
 
 ## Personal data
 
