@@ -26,13 +26,17 @@ The skill is plain markdown in the open Agent Skills format: a `SKILL.md` with `
 
 Step 7 recomputes `{{kb_path}}` and `{{root_path}}` for the installed copy.
 
+**Fill order.** Some values contain placeholders themselves: `{{components_table}}`, `{{environments}}` and `{{live_systems}}` link with `{{kb_path}}`. Fill all the other placeholders first, then `{{kb_path}}` and `{{root_path}}` last, once, so none is left behind.
+
 ## The description
 
 Tools use the description to decide when to load the skill on their own, so it must name the things people will mention. Use this pattern:
 
-> Expert on the {{name}} project ({{one-line what it does}}), for technical and non-technical questions alike. Knows what it does for users and the business, its components ({{component names}}), APIs ({{api names}}), data ({{database/table highlights}}), build and deployment ({{CI/registry/infra highlights}}) and operations ({{monitoring highlights}}), and can look things up in {{live system names}}. Use when working in or asking about {{name}}, {{component names}}, errors or incidents in them, or {{2–4 key glossary terms}}.
+> Expert on the {{name}} project ({{one-line what it does}}), for technical and non-technical questions alike: what it does for users and the business, its components, APIs, data, build, deployment and operations, and live lookups in {{live system names}}. Use when working in or asking about {{name}}, {{key names}}, errors or incidents in them, or {{2–4 key glossary terms}}.
 
-Keep the names exact: repo, service, package and API names as they appear in the KB. With many components, name the most important 10–15 and stay within the length limit.
+Drop the "live lookups" clause when there is no `live`.
+
+`{{key names}}` are the names people will type: the most central components, APIs and databases, **at most about 8 in total**, exact as they appear in the KB (repo, service, package and API names). Name each thing once. Aim for 400–700 characters; the full component list is in the skill body, so the description doesn't need it.
 
 ## Check before moving on
 

@@ -6,7 +6,7 @@ Every source sits in one of three sections of `sources`. The section says how th
 
 | Section | Means | Read | Ends up in |
 |---|---|---|---|
-| `project` | This project's own material, wherever it is stored. That includes its configuration kept in another team's repository, e.g. gateway routes or access policies. | At `knowledgebase.depth` | Component, API, data, build-and-deploy, infrastructure, security pages |
+| `project` | This project's own material, wherever it is stored. That includes its configuration kept in another team's repository, e.g. gateway routes or access policies. | At `knowledgebase.depth` | Component pages (one per component; a monorepo source has several), API, data, build-and-deploy, infrastructure, security pages |
 | `shared` | Other teams' libraries and platforms this project uses or is configured in. Listing one doesn't mean the project uses it: that is checked (see "Shared sources: who uses them, and which version"). | Only if this project uses it, at the version it uses, at `quick` depth unless the source sets `depth`. Only what this project uses: the parts of the API it calls, the settings it configures, the conventions it imposes (log format, auth headers). | `platforms.md`, and short mentions on the pages of the components that use it. No component pages. |
 | `docs` | Written documentation: wiki spaces and pages, design documents, ADRs, runbooks. | At `knowledgebase.depth`. Large wiki spaces: tree first, then relevant pages (see "Large docs sources") | Overview, decisions, operations and wherever they add facts. **Where docs and code disagree, the code wins**: state the code's version and add the conflict to `open-questions.md`. |
 
@@ -156,6 +156,10 @@ Also record per-file hashes for the files you cite, because gravity needs them (
 
 For each source, find and note what exists. Don't read everything: read enough to describe it accurately at the configured depth. The table says where to look and what to capture.
 
+**First, find the components in the source.** A component is a deployable unit: a folder with its own build file, Dockerfile, deployment or entry point (`knowledgebase.md`, "Components"). Most repos hold one. A monorepo holds several, e.g. `services/*`, `apps/*` or `src/*` each with a Dockerfile, or one Skaffold, compose or Helm file listing many images. List them before surveying, then survey each one: entry points, config and dependencies are per component.
+
+**Docs inside the source count as docs.** When a README or anything under `docs/` disagrees with the code or config next to it, note both versions with citations under "Unclear". It goes to `open-questions.md`, and the code wins.
+
 | Look for | Typical paths | Capture |
 |---|---|---|
 | Overview | `README*`, `docs/index*`, package descriptions | Purpose, audience, how to run |
@@ -192,14 +196,14 @@ For each source, find and note what exists. Don't read everything: read enough t
 
 T0 never says what a source is. Work it out, record it with evidence, and let `notes` correct it.
 
-For every source, decide:
+For every source, and for every component inside a source that holds several, decide:
 
 | Inference | Values | Typical evidence |
 |---|---|---|
-| **role** | `api`, `batch`, `service` (long-running, not an API), `frontend`, `library`, `gateway-config`, `access-policy`, `database`, `deployment`, `infrastructure`, `docs`, `other` | An OpenAPI spec or HTTP routes → api. A `main` that runs once and exits, a scheduler entry or job definitions → batch. Published as a package and depended on by others → library. Only gateway or policy files → gateway-config / access-policy. |
+| **role** | `api`, `batch`, `service` (long-running, not an API), `frontend`, `library`, `gateway-config`, `access-policy`, `database`, `deployment`, `infrastructure`, `docs`, `other` | An OpenAPI spec or HTTP routes → api. A `main` that runs once and exits, a scheduler entry or job definitions → batch. Published as a package and depended on by others → library. Only gateway or policy files → gateway-config / access-policy. Deployed with the product but not part of it (a load generator, a test harness) → other. |
 | **exposure** | `external`, `internal`, `none` | A public gateway route, a partner-facing spec, an external host name → external. Called only by other components → internal. Libraries and batch jobs → none. |
 | **related** | Ids of the sources it configures, deploys, depends on or is configured by | Gateway route upstream = the API's service name; a repo named `<api>-gw` (or a convention saying so); a cookbook or plan installing the component's artifact; a dependency on a library's package. |
-| **deployed to** | Per environment and site: hosts, clusters or namespaces | Chef environments and roles, Habitat service groups, Helm values, Ansible inventories, Terraform outputs, CI deploy jobs; cross-checked against docs. |
+| **deployed to** | Per environment and site: hosts, clusters or namespaces | Chef environments and roles, Habitat service groups, Helm values, Ansible inventories, Terraform outputs, CI deploy jobs; cross-checked against docs. When the T0 has no `environments`, name the environments these show (e.g. "PR preview: cluster prs, namespace pr<N>") and mark them inferred. |
 
 Write each inference with its evidence (`path#Lline`, or a short reason) in the notes. When the evidence is thin or conflicting, say so: it goes to `open-questions.md`, not into the KB as fact.
 
@@ -215,6 +219,7 @@ revision: <sha or hash>   read: <n> files   depth: <depth>
 One paragraph.
 
 ## Components and entry points
+One line per component; a table when the source holds several (component | folder | language | port | entry point | calls).
 - ...  [<id>:path#Lnn]
 
 ## Artifacts found
@@ -232,9 +237,10 @@ One paragraph.
 - exposure: external   evidence: routed by orders-api-gw on the public gateway  [orders-api-gw:routes.yaml#L4]
 - related: orders-api-gw (gateway config), access-orders-api (access policy), orders-cookbook (deployment)
 - deployed to: prod dc-north app-ord-01..02, prod dc-south app-ord-03..04  [orders-cookbook:environments/prod.json#L10]
+(For a source with several components: one block of these lines per component.)
 
 ## Unclear
-- ...
+- docs vs code, gaps, risks noticed  [<id>:path#Lnn]
 ```
 
 ## Depth

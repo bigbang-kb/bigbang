@@ -138,7 +138,9 @@ For each acquired source, follow the survey checklist in `references/sources.md`
 - what it **seems to be and how it relates to the rest**: its role (API, batch job, library, front end, gateway config, access policy, database migrations, deployment config, documentation), whether it is internal or external, which components it configures or depends on, and where it is deployed. Give the evidence for each, e.g. `deploy/habitat/plan.sh#L3` or "name ends in -gw and routes to booking-api";
 - anything unclear.
 
-Notes on `shared` sources cover only what this project uses: which repos use it at which version, the version read, the parts of the API it calls, the settings it configures. Notes on `docs` sources record where the docs disagree with the code.
+A source can hold several components (a monorepo). Find them first and note each one: every component gets its own page in step 5 ("Components" in `references/knowledgebase.md`).
+
+Notes on `shared` sources cover only what this project uses: which repos use it at which version, the version read, the parts of the API it calls, the settings it configures. In every source, including READMEs and `docs/` folders inside code repos, record where docs disagree with the code.
 
 Keep the notes factual and short, about 100–300 lines per source. They are your working memory. **Later steps build the KB from the notes**, and open source files only to confirm a detail or get a citation. That keeps large projects within your context window.
 
@@ -156,7 +158,7 @@ Apply redaction (`references/safety.md`) to everything you write.
 
 Inferences become part of the KB, not guesses hidden in prose: each component's role, exposure, related sources and the evidence for them go into `manifest.json` and onto its page. `notes` in the T0 override any inference.
 
-Write the first entry of `changelog.md`. Write `manifest.json` last, listing every page with its hash.
+Write the first entry of `changelog.md`. Then **check the citations** ("Check the citations" in `references/knowledgebase.md`): every cited path exists and every line range is within its file, and a sample of cited lines says what the page claims. Fix what fails. Write `manifest.json` last, listing every page with its hash.
 
 ### Step 6: Write the project skill
 
@@ -182,6 +184,7 @@ Only if `knowledgebase.html` is true: follow `references/html.md` and write `<ro
    - the pages written, as a count plus the path to `index.md`;
    - the sources skipped and why;
    - the number of open questions;
+   - if the T0 has no `environments` and the KB inferred some, a ready-to-paste `environments:` block for the T0, so the next run can rely on it;
    - where the skill was installed and how to call it (`/<slug>`);
    - that `/gravity` keeps the KB current, and `/gravity <slug> --check` shows whether it is behind;
    - that the folder is ready to commit, except `.bigbang/notes/` and the cache, which are git-ignored.

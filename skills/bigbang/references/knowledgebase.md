@@ -22,10 +22,11 @@ knowledgebase/
   index.md               Start here. What the project is, and a map of every page.
   overview.md            Purpose, users, capabilities, tech stack, system context diagram.
   architecture.md        Components, how they communicate, main flows, deployment view.
-  components/<id>.md     One per component: each project source whose role is code
-                         (api, batch, service, frontend, library). Config repos
-                         (gateway, access policy, database, deployment) don't get
-                         their own page; they appear on the pages they configure.
+  components/<id>.md     One per component (see "Components" below): each deployable
+                         unit of code (api, batch, service, frontend, library, other)
+                         in a project source. Config repos (gateway, access policy,
+                         database, deployment) don't get their own page; they appear
+                         on the pages they configure.
   components/<id>/<module>.md   deep only: one per significant module of a component.
   apis/<name>.md         One per API: a spec, a gateway config, or an undocumented API found in code.
   data/<name>.md         One per database/schema.
@@ -46,8 +47,19 @@ knowledgebase/
 ```
 
 **Page names:**
-- `<id>` is the T0 source id.
+- `<id>` in `components/` is the component id (below).
 - `<name>` in `apis/` and `data/` is a short slug, e.g. `catalog-api`, `public-gateway`, `orders-db`.
+
+## Components
+
+A **component** is a deployable unit of code: something with its own build file, Dockerfile, deployment or entry point. A source holds one component (a typical repo) or several (a monorepo, e.g. `services/*` or `src/*` each with its own Dockerfile). Find them in the survey; never write one page for a whole monorepo.
+
+**Component id:**
+- the source id, when the source has exactly one component;
+- otherwise the component's folder name, e.g. `checkoutservice` for `src/checkoutservice`;
+- prefixed with the source id and `-` when two sources would give the same id, e.g. `shop-frontend`.
+
+Parts of a component that aren't deployed on their own (modules, packages inside it) are not components; at `deep` depth they get module pages.
 
 **A page with nothing to say.** When there is no source material for a whole page, still create it. Keep the frontmatter and a one-line body: `No sources describe this yet. See [open questions](open-questions.md).` Every KB having every page keeps the layout predictable.
 
@@ -109,7 +121,13 @@ Note from the team: the nightly export job is being retired in Q1; don't build o
 
 **Conventions** from the T0 are cited `[T0:conventions.<n>]`, numbered from 1. Corrections in `notes` are cited by their key, e.g. `[T0:sources.project.parcel.per_repo.booking-api-v1.notes]`.
 
-**When sources disagree,** describe both with citations, and add the conflict to `open-questions.md`. For example, the OpenAPI spec lists an endpoint that the router doesn't implement.
+**When sources disagree,** describe both with citations, and add the conflict to `open-questions.md`. For example, the OpenAPI spec lists an endpoint that the router doesn't implement. This includes docs **inside** a code repo: a README that says "11 services" when there are 12 is a contradiction too. Code and config win over prose.
+
+**Check the citations** before writing `manifest.json`:
+1. **Mechanically,** for every citation: the source id exists, the path exists at the recorded revision, and the line range lies within the file. Use a script if your tool can run one.
+2. **By reading,** for a sample of about 15 citations spread over the pages (more on large KBs): open the cited lines and confirm they say what the sentence claims.
+
+Fix every failure before going on. A KB whose citations don't hold up is worse than one with fewer facts.
 
 ## What each page contains
 
@@ -118,7 +136,7 @@ Note from the team: the nightly export job is being retired in Q1; don't build o
 2. **Start here:** links to `overview.md`, `architecture.md` and `development.md`.
 3. **Map:** a table of every page in the KB (link | summary), grouped as:
    - Understand;
-   - Components, sub-grouped by inferred role (APIs, batch jobs, front ends, services, libraries) when there are more than ~10;
+   - Components, sub-grouped by inferred role (APIs, batch jobs, front ends, services, libraries, other) when there are more than ~10;
    - APIs;
    - Data;
    - Build and run (build-and-deploy, infrastructure, security, operations, development, platforms);
@@ -133,10 +151,10 @@ Note from the team: the nightly export job is being retired in Q1; don't build o
 - How it works, in plain terms: the main user or business journeys, step by step, without technical terms, e.g. "A customer searches, adds books to the basket, pays; the warehouse is told to ship". Name the business rules visible in the sources, with citations.
 - Tech stack: a table of layer | technology | where
 - System context diagram: the project, its users, and external systems
-- Environments: a list with their sites, from T0 `environments` and the sources
+- Environments: a list with their sites, from T0 `environments` and the sources. When the T0 has no `environments`, infer them from CI deploy jobs, IaC and docs (e.g. a PR preview namespace, a release cluster), mark them `(inferred)`, and cite each.
 
 **architecture.md**
-- Components: a table of component | role (inferred: api, batch, service, frontend, library) | exposure (external, internal) | language | responsibility | page link. With many components, one table per role.
+- Components: a table of component | role (inferred: api, batch, service, frontend, library, other) | exposure (external, internal, none) | language | responsibility | page link. With many components, one table per role. Use `other` for deployed things that aren't part of the product, such as a load generator or test harness, and say what they are.
 - Communication: sync/async calls, protocols, the gateway, shared databases; a diagram of components and their calls
 - Main flows: 2–5 key user or business flows as Mermaid sequence diagrams, each with numbered steps and citations
 - Deployment view: what runs where, linking to `infrastructure.md`
@@ -145,7 +163,7 @@ Note from the team: the nightly export job is being retired in Q1; don't build o
 
 **components/\<id\>.md**
 - Responsibility
-- What it is: role, exposure, and the evidence, e.g. "An external API (inferred from its OpenAPI spec and the public route in booking-api-gw)". Wrong inferences are corrected by T0 `notes`, which win.
+- What it is: role, exposure, and the evidence, e.g. "An external API (inferred from its OpenAPI spec and the public route in booking-api-gw)". Wrong inferences are corrected by T0 `notes`, which win. For a component in a monorepo, also its source and folder, e.g. "`src/checkoutservice` in microservices-demo".
 - Structure: important folders and files and what they do
 - Entry points and interfaces: APIs it serves, events it consumes and produces, CLI commands; for a batch job, its trigger and schedule
 - Dependencies: other components, databases, external services, key libraries (shared libraries link to `platforms.md`)
@@ -153,7 +171,7 @@ Note from the team: the nightly export job is being retired in Q1; don't build o
 - Configuration: a table of env var/key | purpose | default — names only, never secret values
 - Build, run and test: commands from manifests and CI
 - Publishes: the packages and images it produces
-- Where it runs and how to observe it: a table per environment (and site) of hosts, cluster or namespace | how it is deployed | gateway route | log identifiers (index, source, service name) | dashboards and alerts. Name the live system for each (by its T0 id) and its link for that environment when the T0 has one. This is what lets the assistant go from a question to the right log search or host.
+- Where it runs and how to observe it: a table per environment (and site) of hosts, cluster or namespace | how it is deployed | gateway route | log identifiers (index, source, service name) | dashboards and alerts. Name the live system for each (by its T0 id) and its link for that environment when the T0 has one. This is what lets the assistant go from a question to the right log search or host. When many components are deployed the same way (typical in a monorepo), don't repeat the table: link to the deployment inventory in `infrastructure.md` and keep only what is specific to this component, such as its log identifiers.
 - Notes and gotchas: from T0 `notes`, READMEs and TODOs that matter
 
 **apis/\<name\>.md**
@@ -182,7 +200,8 @@ Note from the team: the nightly export job is being retired in Q1; don't build o
 
 **infrastructure.md**
 - Runtime: per environment, what runs where (VMs, clusters, serverless, managed services)
-- Deployment inventory: a table of component | environment | site | hosts, cluster or namespace | deployed by (Chef role, Habitat service group, Helm release, pipeline job), each row cited. Inferred from deployment configs; where a hand-kept inventory in `docs` disagrees, show the config's version and add the conflict to `open-questions.md`.
+- Deployment inventory: a table of component | environment | site | hosts, cluster or namespace | deployed by (Chef role, Habitat service group, Helm release, pipeline job), each row cited. Inferred from deployment configs; where a hand-kept inventory in `docs` disagrees, show the config's version and add the conflict to `open-questions.md`. Rows may group components that are deployed identically ("all services").
+- Deployment options: opt-in variants of the deployment that are neither environments nor components, e.g. Kustomize components, Helm values flags, Skaffold or Maven profiles, feature toggles in deploy config. A table of option | what it changes | how to enable it. Include the steps for the important ones when the sources give them.
 - Infrastructure as code: tools, where the code lives, how it is applied
 - Networking: ingress, gateway, DNS names, ports
 - Managed services: databases, queues, caches, storage
@@ -194,6 +213,7 @@ Note from the team: the nightly export job is being retired in Q1; don't build o
 - Access per API: a table of API | client or role | allowed operations or scopes | environment, from access-policy, gateway and code sources
 - Internal and external exposure: what is reachable from outside, and through which route
 - Certificates and secrets handling: which components need certificates or secrets and where they come from (names, issuers, expiry dates if stated). Never key or certificate material, never secret values.
+- Risks noticed: security-relevant facts seen in the sources, such as SQL built from strings, a superuser database login, plaintext traffic carrying card or personal data, outdated TLS settings, personal data in logs, secrets passed as plain config. State the fact and cite it; don't rate severity or speculate about exploits. List each one in `open-questions.md` too, so the team can confirm or dismiss it.
 - Shared security libraries and platforms in use: link to `platforms.md`
 
 **platforms.md**
@@ -302,6 +322,8 @@ Written last. The format:
       "sources": ["catalog-api", "platform"],
       "hash": "sha256:…",
       "component": {
+        "source": "catalog-api",
+        "path": ".",
         "role": "api",
         "exposure": "external",
         "related": [
@@ -326,7 +348,8 @@ Written last. The format:
 ```
 
 `component` is present on `component` pages only. It records what bigbang **inferred** (see "Inferring roles and relations" in `sources.md`), so the inference is visible and stable:
-- `role`: `api`, `batch`, `service`, `frontend` or `library`;
+- `source` and `path`: the source the component lives in, and its folder in that source (`.` when the component is the whole source), e.g. `microservices-demo` and `src/checkoutservice`;
+- `role`: `api`, `batch`, `service`, `frontend`, `library` or `other`;
 - `exposure`: `external`, `internal` or `none`;
 - `related`: the config and other sources that belong to it, with what each one holds (`gateway-config`, `access-policy`, `database`, `deployment`, `docs`, `other`);
 - `deployed`: one entry per environment and site, when known;

@@ -128,6 +128,7 @@ Follow `<bigbang>/references/knowledgebase.md` for the format and the audience l
 - **Deleted pages:** remove them, and fix or remove every link to them in other pages.
 - **Redaction** runs again on everything you write.
 - **Cascade.** After the direct updates, apply the cascade rules in `impact.md` (index, overview, architecture, glossary, open questions, sources).
+- **Check the citations** of every page written in this run, as bigbang does ("Check the citations" in `knowledgebase.md`), against the new revisions. Fix what fails before step 9.
 - **Record progress.** After writing each page, add its path to `state.json` `gravity.pages_written`, so an interrupted run can resume.
 
 ### Step 9: Changelog and project skill

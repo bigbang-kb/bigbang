@@ -70,7 +70,7 @@ flowchart LR
 An `npx` installer is on the [roadmap](#roadmap). Until then, install by hand:
 
 ```bash
-git clone https://github.com/<owner>/bigbang.git
+git clone https://github.com/bigbang-kb/bigbang.git
 ```
 
 Then copy **both** `bigbang/skills/bigbang/` and `bigbang/skills/gravity/` into your AI tool's skills folder, side by side, in **your own repository**: the one that will hold your projects' T0s and knowledge bases (your [hub](#using-bigbang-across-a-company-build-your-universe)). They work as a pair.

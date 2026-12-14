@@ -12,7 +12,9 @@ Mark each such page **update**, with the reason "cites `<source>:<path>`".
 
 ## 2. New files nobody cites yet
 
-Added files aren't in provenance yet. Classify each one with the survey checklist in `<bigbang>/references/sources.md`, and mark the pages it belongs to:
+Added files aren't in provenance yet. Classify each one with the survey checklist in `<bigbang>/references/sources.md`, and mark the pages it belongs to.
+
+"The component page" below means the page of the component whose folder contains the file: the manifest's `component.source` and `component.path` say which folder each component page covers. In a monorepo that is one of several pages, not one per source.
 
 | New file looks like | Pages |
 |---|---|
@@ -31,11 +33,16 @@ Added files aren't in provenance yet. Classify each one with the survey checklis
 | A runbook | `operations.md` |
 | Setup or contributing docs | `development.md` |
 | Other docs | The page(s) the doc is about |
-| A new top-level folder with a build manifest (a new service or module in a monorepo) | The component page; `architecture.md`; at `deep` depth, a **new** module page |
+| A new deployable unit: a folder with its own build file, Dockerfile or deployment (a new service in a monorepo) | A **new** component page (`<bigbang>/references/knowledgebase.md`, "Components"); `architecture.md`; `infrastructure.md` if it is deployed |
+| A new module inside a component, not deployed on its own | The component page; at `deep` depth, a **new** module page |
 | Other source code | The component page; its module page at `deep` depth |
 | Tests only | The component page (testing), only if the change adds a new kind of test or a new way to run tests |
 
 Ignore files that only change formatting, lock files, or generated output.
+
+**A component's folder deleted** (its build file, Dockerfile and deployment gone): mark its component page **delete**, and update `architecture.md`, `infrastructure.md` and every page that links to it.
+
+**Docs in a code repo** (a README, `docs/`) that now disagree with the code: add the conflict to `open-questions.md`, as for `docs` sources.
 
 **Shared library usage** (from `change-detection.md` § `shared` sources): a dependency added, removed or re-versioned in a project repo updates `platforms.md` and that component's page. A new version read updates the parts of `platforms.md` and the component pages that describe the library's API or conventions, as far as they changed between the two tags.
 

@@ -29,6 +29,10 @@ _What is reachable from the internet, and through which gateway route._
 
 _Which components need certificates or secrets, and where they come from. Names and expiry dates only._
 
+## Risks noticed
+
+_Security-relevant facts seen in the sources, cited, without severity claims; each also in open-questions.md._
+
 ## Shared security services
 
 _The sign-in service; links to platforms.md._

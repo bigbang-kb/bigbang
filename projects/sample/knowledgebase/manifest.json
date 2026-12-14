@@ -70,6 +70,8 @@
         "platform"
       ],
       "component": {
+        "source": "catalog-api",
+        "path": ".",
         "role": "api",
         "exposure": "external",
         "related": [
@@ -116,6 +118,8 @@
         "platform"
       ],
       "component": {
+        "source": "orders-service",
+        "path": ".",
         "role": "api",
         "exposure": "external",
         "related": [
@@ -163,6 +167,8 @@
         "platform"
       ],
       "component": {
+        "source": "storefront",
+        "path": ".",
         "role": "frontend",
         "exposure": "external",
         "related": [
@@ -208,6 +214,8 @@
         "ui-kit"
       ],
       "component": {
+        "source": "ui-kit",
+        "path": ".",
         "role": "library",
         "exposure": "none",
         "related": [],
@@ -308,7 +316,7 @@
         "cluster",
         "pipelines"
       ],
-      "hash": "sha256:e3b906b79d90d5c301424b9d94fdd8d560a94ad036d042853cfe57df654efcdb"
+      "hash": "sha256:af0132304b9944ba36bf59189e5343076bff5a24eaada98eeb160e554460257b"
     },
     {
       "path": "security.md",
@@ -321,7 +329,7 @@
         "storefront",
         "orders-service"
       ],
-      "hash": "sha256:ab8d935005ef0ba47f7abecc3a23dba0121736acfefd6b7ae8ef8b2e557dba05"
+      "hash": "sha256:dedb8cd5506b7393b6a5e6e3d26d39c6b1e2840780aa2827b3c31b11f5a736f8"
     },
     {
       "path": "operations.md",
