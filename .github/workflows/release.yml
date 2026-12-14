@@ -47,5 +47,15 @@ jobs:
           python scripts/check_links.py
           bash scripts/test_cli.sh
 
+      - name: Already on npm?
+        id: npm
+        run: |
+          v=$(node -p "require('./package.json').version")
+          if npm view "bigbang-kb@$v" version >/dev/null 2>&1; then
+            echo "bigbang-kb@$v is already on npm; nothing to publish."
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Publish
+        if: steps.npm.outputs.published != 'true'
         run: npm publish --provenance --access public
