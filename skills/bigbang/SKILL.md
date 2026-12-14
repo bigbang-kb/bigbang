@@ -39,7 +39,7 @@ The text after `/bigbang` decides what to do:
 | Input | Action |
 |---|---|
 | A path ending in `.yaml` or `.yml` | Bang that T0. |
-| `init [folder \| project-url \| wiki-page]` | Draft a T0 by scanning a folder (default: current folder), listing a git host project's repos, or reading a project's wiki page. Follow `references/init.md`. |
+| `init [folder \| repo-url \| project-url \| wiki-page]` | Draft a T0 by scanning a folder (default: current folder), from one repo's URL, by listing a git host project's repos, or by reading a project's wiki page. Follow `references/init.md`. |
 | A name, e.g. `sample` | Find `projects/<name>/T0.yaml` in the hub (see "Finding the hub" below). If it doesn't exist, offer to run init for that name. |
 | Nothing | Use `./T0.yaml` if it exists. Otherwise find the hub, list every `projects/*/T0.yaml` in it and ask which one. If there are none, offer init. |
 
@@ -98,6 +98,7 @@ First **expand collections** (`references/sources.md`, "Collections"): list the 
 Show the user, in one message:
 
 - the project name and slug, the base file if `extends` is used, and the output folders (`<root>/knowledgebase`, `<root>/skills/<slug>`, `<root>/.bigbang`);
+- the cache folder that clones and snapshots will go into ("Where fetched material goes" in `references/sources.md`), and the repos already in it;
 - a table of sources: id, section (project, shared, docs), how it will be read (local, git clone, URL fetch, MCP, package lookup, command), and `ref` if set. A collection is one row with its repo count ("parcel: 97 repos"), followed by the list of repo names, compact;
 - the environments, and the live systems with how each is reached (MCP, command, links only). Live systems are not read for content; say so;
 - that `shared` sources are read only if the project uses them, at the version it uses (decided in step 3);
@@ -108,7 +109,7 @@ Then ask once to proceed.
 
 If `safety.commands` is `ask`, this confirmation covers the commands listed. If it is `deny`, mark command sources as skipped.
 
-Then create `<root>/.bigbang/` and write `state.json` with `"status": "in-progress"` and `"completed_steps": []` (format in `references/knowledgebase.md`). Write `<root>/.bigbang/.gitignore` containing `cache/` and `notes/`.
+Then create `<root>/.bigbang/` and write `state.json` with `"status": "in-progress"` and `"completed_steps": []` (format in `references/knowledgebase.md`). Write `<root>/.bigbang/.gitignore` containing `cache/` and `notes/`. Write `<root>/.gitattributes` containing `* text=auto eol=lf`, unless it exists, so git keeps LF line endings in the T0, the knowledge base and the state on every machine.
 
 After each step below, append its number to `completed_steps`.
 

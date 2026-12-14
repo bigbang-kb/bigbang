@@ -146,6 +146,7 @@ Let bigbang draft a T0 from wherever your project is best described:
 
 ```text
 /bigbang init ../my-project-repos                            # a folder with your cloned repos
+/bigbang init https://github.com/my-org/my-app               # one repository
 /bigbang init https://git.example.com/projects/PROJ          # a whole project or org on your git host
 /bigbang init mcp://wiki/spaces/PROJ/pages/Project Overview  # the project's wiki page (or its URL)
 ```
@@ -422,31 +423,16 @@ skills/gravity/
 ├── SKILL.md                  the /gravity skill: usage and steps
 └── references/               change detection, page impact, scheduling
 projects/sample/              example T0 and the output layout (skeleton)
+scripts/                      checks run by CI: T0 files, the sample knowledge base, links
 ```
 
 `universe/` will join in phase 2.
 
 ## Contributing
 
-Contributions are very welcome. The project is young, so trying it on real projects and reporting back is one of the most useful things you can do.
+Contributions are very welcome. The project is young, so trying it on a real project and [reporting back](https://github.com/bigbang-kb/bigbang/issues/new?template=bang-report.yml) is one of the most useful things you can do.
 
-**Principles:**
-
-- **Works in any AI tool.** Skills are plain markdown instructions. Don't rely on one tool's features without a fallback.
-- **Standard output.** The knowledge base layout is a contract that skills, gravity and the universe depend on. Change it deliberately.
-- **Never invent.** Every fact needs a source.
-- **Safe by default.** New capabilities start read-only and ask before acting.
-
-**Good first contributions:**
-
-- Run `/bigbang` on a public repository and open an issue with what went wrong or felt slow.
-- Add detection rules for more ecosystems to [`references/sources.md`](skills/bigbang/references/sources.md).
-- Verify or extend the tool → skills folder table in [`references/install.md`](skills/bigbang/references/install.md).
-- Improve the HTML site in [`templates/html/`](skills/bigbang/templates/html/).
-
-**Changing T0:** update the [schema](skills/bigbang/t0.schema.json), the [template](skills/bigbang/T0.yaml), the [examples](skills/bigbang/examples/) and the [sample](projects/sample/T0.yaml) together. Validate every T0 file against the schema with any JSON Schema (2020-12) validator. Before adding a field, ask whether bigbang could infer it from the sources instead: T0 stays small on purpose.
-
-Open an issue to discuss bigger changes before sending a pull request. A fuller `CONTRIBUTING.md` and a Code of Conduct will follow.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the principles, good first contributions and how to change the T0 format. Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md). To report a security problem, such as a secret copied into a knowledge base, see [SECURITY.md](SECURITY.md).
 
 ## License
 

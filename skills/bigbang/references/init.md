@@ -1,14 +1,15 @@
 # /bigbang init
 
-Drafts a T0.yaml so trying bigbang takes two commands: `/bigbang init` and then `/bigbang <name>`. It can start from local folders, from the list of repos on a git host, or from a project's wiki page.
+Drafts a T0.yaml so trying bigbang takes two commands: `/bigbang init` and then `/bigbang <name>`. It can start from local folders, a single repo URL, the list of repos on a git host, or a project's wiki page.
 
 ## Input
 
 ```
-/bigbang init [folder | project-url | wiki-page] [--name <Project Name>] [--pages <n>]
+/bigbang init [folder | repo-url | project-url | wiki-page] [--name <Project Name>] [--pages <n>]
 ```
 
 - `folder` defaults to the current folder.
+- `repo-url` is one git repository, e.g. `https://github.com/<org>/<repo>` or `git@git.example.com:team/app.git`. See "From a repo URL" below.
 - `project-url` is a project, org or group on a git host, e.g. `https://git.example.com/projects/KEY` or `https://github.com/<org>`. See "From a project URL" below.
 - `wiki-page` is a page that describes the project: `mcp://<server>/<page>` (e.g. `mcp://wiki/spaces/KEY/pages/Overview`), or a page URL your tools can read. See "From a wiki page" below.
 - `--name` defaults to the name inferred in step 3 (or from the URL or page).
@@ -16,6 +17,7 @@ Drafts a T0.yaml so trying bigbang takes two commands: `/bigbang init` and then 
 
 **Which one is it?**
 - `mcp://…` is a wiki page.
+- A repo URL: it ends in `.git`, starts with `git@` or `ssh://`, or is `https://<host>/<owner>/<repo>` on GitHub, Bitbucket or Codeberg. On other hosts, a URL for which `git ls-remote <url>` succeeds is a repo.
 - A URL is a project URL if it names a project, org or group on a git host. Any other URL is a wiki page; if unsure, ask.
 - Anything else is a folder.
 
@@ -39,7 +41,7 @@ Drafts a T0.yaml so trying bigbang takes two commands: `/bigbang init` and then 
 5. **Choose where T0 goes.**
    - If a hub is found ("Finding the hub" in `SKILL.md`): `<hub>/projects/<slug>/T0.yaml`.
    - Otherwise, for a scanned folder: `<folder>/T0.yaml`. That suits a single repo that keeps its own knowledge base.
-   - Otherwise, for a project URL (there is no local folder): `<current folder>/projects/<slug>/T0.yaml`. This makes the current folder a hub; say so in the summary.
+   - Otherwise, for a repo or project URL (there is no local folder): `<current folder>/projects/<slug>/T0.yaml`. This makes the current folder a hub; say so in the summary.
 
    If the file exists, ask before overwriting.
 6. **Write the T0.**
@@ -54,6 +56,16 @@ Drafts a T0.yaml so trying bigbang takes two commands: `/bigbang init` and then 
    > Bang now, or edit the T0 first?
 
    If they say bang, run the bang on it.
+
+## From a repo URL
+
+When the input is one repository:
+
+1. **Check it** with `git ls-remote <url>`. If that fails, stop and say why (not found, no access).
+2. **Name:** `--name`, else the repo name in Title Case, e.g. `microservices-demo` becomes `Microservices Demo`. **Id:** the repo name, as in step 4.
+3. **Description:** if your tools can read the repo's README without cloning (the host's web page or raw file URL, or an MCP server for the host), take 2–4 sentences from it. Otherwise leave a TODO comment.
+4. **Write one source** under `sources.project`, with the URL as `from` (the short form `<id>: <url>` is fine).
+5. Continue at step 5 above.
 
 ## From a project URL
 
@@ -97,5 +109,5 @@ Many teams keep an overview page that lists their repos, environments, log and m
 
 ## Don't
 
-- Don't clone anything or run `$ commands` during init. The only remote calls are listing a project's repos, `git ls-remote` on repo links, and reading the wiki pages described above.
+- Don't clone anything or run `$ commands` during init. The only remote calls are listing a project's repos, `git ls-remote` on repo links, reading one repo's README as in "From a repo URL", and reading the wiki pages described above.
 - Don't guess sources that weren't found, such as wikis, shared libraries or live systems. Leave `shared`, `docs` and `live` as commented examples, so the user adds them.

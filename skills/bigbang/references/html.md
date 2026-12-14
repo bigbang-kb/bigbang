@@ -6,6 +6,8 @@ Only when `knowledgebase.html: true`. Builds `<root>/knowledgebase/html/`, a sta
 
 Rendering uses marked and Mermaid from a CDN, so pages need internet access to render. Without it, they show the raw markdown.
 
+People can open the pages straight from disk. Browser automation tools often can't open `file://` pages, so to check the site with one, serve the `html/` folder over HTTP on `127.0.0.1` (e.g. `python -m http.server --bind 127.0.0.1`) and stop the server afterwards.
+
 ## Output
 
 ```

@@ -78,7 +78,7 @@ Follow `references/impact.md`. The result is:
 
 For every page you're about to update or delete:
 
-1. **Compare hashes.** Compare its current SHA-256 with its `hash` in `manifest.json`.
+1. **Compare hashes.** Compare its current SHA-256, computed after turning CRLF line endings into LF, with its `hash` in `manifest.json`.
 2. **If they match,** the page is as generated. Carry on.
 3. **If they differ** and the page is in `gravity.pages_written` from an interrupted run, it is our own partial work. Carry on.
 4. **Otherwise someone edited it by hand.**

@@ -1,0 +1,33 @@
+name: Bug
+description: Something in the skills, the T0 schema or the HTML site doesn't work as documented.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For a security problem, such as a secret copied into a knowledge base, don't open an issue. See [SECURITY.md](https://github.com/bigbang-kb/bigbang/blob/main/SECURITY.md).
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to reproduce it
+      description: Ideally with a public repo or a small made-up T0.yaml.
+  - type: input
+    id: tool
+    attributes:
+      label: AI tool and model
+  - type: input
+    id: version
+    attributes:
+      label: bigbang version or commit

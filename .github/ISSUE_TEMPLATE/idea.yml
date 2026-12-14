@@ -1,0 +1,18 @@
+name: Idea
+description: Suggest a new source type, page, T0 field or other improvement.
+labels: ["idea"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would it solve?
+      description: Who needs it, and what can't they do today?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Your idea
+      description: For a new T0 field, say why bigbang couldn't infer it from the sources instead.
+    validations:
+      required: true

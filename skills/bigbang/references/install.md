@@ -12,7 +12,7 @@ Use the row for the tool you are running in. You know which tool you are. If you
 
 | Tool | Project skills folder | Notes |
 |---|---|---|
-| Claude Code | `.claude/skills/<slug>/` | Skills added mid-session may need a restart or a new session to appear. |
+| Claude Code | `.claude/skills/<slug>/` | New skills usually appear in the running session. If `/<slug>` isn't listed, a new session loads it. |
 | GitHub Copilot (VS Code, Copilot CLI, cloud agent) | `.github/skills/<slug>/` | |
 | OpenAI Codex | `.agents/skills/<slug>/` | |
 | Cursor | `.cursor/skills/<slug>/` | Also reads `.agents/skills/` and `.claude/skills/`. |
@@ -36,7 +36,7 @@ Use the row for the tool you are running in. You know which tool you are. If you
 3. **Write the installed SKILL.md.** Fill the template again with the same values as the master copy, except `{{kb_path}}` and `{{root_path}}`, which get the paths from step 1. Write the result to `<install>/SKILL.md`. Copy any other files in the master folder as they are. Use real copies, not symlinks: links need special rights on Windows and break when a repo is cloned elsewhere. Don't do search-and-replace on the master file's paths: `../..` also appears inside the new paths.
 4. **Check the paths.** `<install>/<kb path>/index.md` and `<install>/<root path>/T0.yaml` must both exist.
 5. **Record it.** Write `install: { "tool": "<tool>", "path": "<install relative to <root>>" }` to `.bigbang/state.json`, e.g. `../../.claude/skills/sample`. Relative to the T0's folder, not to where the tool was opened, so `/gravity` finds the installed copy from any folder. Use an absolute path only when no relative path exists (another drive).
-6. **Tell the user.** Say where it was installed, that `/<slug>` (or asking about the project by name) now uses it, and whether a restart is needed.
+6. **Tell the user.** Say where it was installed, and that `/<slug>` (or asking about the project by name) now uses it. If your tool already lists the new skill, say it is available now. Otherwise say that a restart or a new session loads it.
 
 The installed copy reads the knowledge base from `<root>`; it doesn't contain one. So when `/gravity` updates the KB, the installed skill sees the change without reinstalling. `/gravity` re-copies the skill only when the master `SKILL.md` changes.
 

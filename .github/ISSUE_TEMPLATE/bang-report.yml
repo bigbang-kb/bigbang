@@ -1,0 +1,59 @@
+name: Bang report
+description: You ran /bigbang or /gravity on a project. Tell us how it went, good or bad.
+title: "Bang report: "
+labels: ["bang-report"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for trying bigbang. Reports like this are the most useful contribution right now.
+        **Please don't paste private code, hostnames, internal URLs or secrets.** Describe problems in general terms, or reproduce them on a public repo.
+  - type: dropdown
+    id: skill
+    attributes:
+      label: What did you run?
+      options:
+        - /bigbang
+        - /bigbang init
+        - /gravity
+        - The generated project skill
+    validations:
+      required: true
+  - type: input
+    id: tool
+    attributes:
+      label: AI tool and model
+      placeholder: e.g. Claude Code with Claude Opus, Copilot in VS Code, Codex CLI, Cursor
+    validations:
+      required: true
+  - type: input
+    id: project
+    attributes:
+      label: The project
+      description: A public repo URL, or a general description (size, languages, number of repos).
+      placeholder: e.g. https://github.com/org/repo, or "about 30 repos, Java and TypeScript, Kubernetes"
+    validations:
+      required: true
+  - type: dropdown
+    id: depth
+    attributes:
+      label: Depth
+      options:
+        - quick
+        - standard
+        - deep
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What was wrong, missing or slow?
+      description: Wrong facts, bad citations, missing pages, steps that failed, places you had to step in.
+    validations:
+      required: true
+  - type: textarea
+    id: good
+    attributes:
+      label: What was good?
+  - type: input
+    id: version
+    attributes:
+      label: bigbang version or commit

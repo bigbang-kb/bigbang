@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions and discussion
+    url: https://github.com/bigbang-kb/bigbang/discussions
+    about: Ask how to set up a T0, share what you built, or discuss ideas.
+  - name: Report a security problem
+    url: https://github.com/bigbang-kb/bigbang/security/advisories/new
+    about: Secrets in a knowledge base, or bigbang acting without asking. Report privately.

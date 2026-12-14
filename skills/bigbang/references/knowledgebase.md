@@ -381,7 +381,7 @@ Written last. The format:
 | `questions` | `open-questions.md` |
 | `changelog` | `changelog.md` |
 
-`hash` is the SHA-256 of the page file exactly as written. `/gravity` compares it with the file on disk to notice hand edits. Compute it after the page is final.
+`hash` is the SHA-256 of the page file as written, with LF line endings. `/gravity` compares it with the file on disk to notice hand edits, after turning CRLF into LF, so a checkout on Windows doesn't look like an edit. Compute it after the page is final. Write every file bigbang produces with LF line endings.
 
 ## The .bigbang folder
 
@@ -509,6 +509,7 @@ Git sources don't need one: `/gravity` uses `git diff` between revisions.
   - `git`: the commit SHA;
   - `local-git`: the commit SHA, with `-dirty` added when there were uncommitted changes;
   - all other kinds: `sha256:` plus a content hash.
+- **`files_read`** counts the files whose content was used: opened, or searched with at least one match. Files that were only listed don't count.
 - **`t0_hash`** is the SHA-256 of `T0.last.yaml`: the T0's bytes, or the resolved T0 when it uses `extends`. `/gravity` uses it to notice that T0 (or its base) changed.
 - **`extends`** is the base file's path relative to the T0, or `null`.
 - **Shared sources** also record their usage, e.g.:
