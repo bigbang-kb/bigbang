@@ -3,7 +3,8 @@ name: release
 # Publishes the bigbang-kb package to npm when a version tag is pushed:
 #   1. set "version" in package.json, commit
 #   2. git tag v0.1.0 && git push origin v0.1.0
-# Needs the repository secret NPM_TOKEN (an npm automation token).
+# Uses npm trusted publishing: no token. On npmjs.com, bigbang-kb → Settings →
+# Trusted publishing lists this repository and this workflow file (release.yml).
 
 on:
   push:
@@ -11,7 +12,7 @@ on:
 
 permissions:
   contents: read
-  id-token: write   # npm provenance
+  id-token: write   # trusted publishing and provenance
 
 jobs:
   publish:
@@ -21,8 +22,11 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "24"
           registry-url: "https://registry.npmjs.org"
+
+      - name: npm with trusted publishing support (11.5.1 or later)
+        run: npm install -g npm@latest
 
       - name: Tag matches package.json
         run: |
@@ -45,5 +49,3 @@ jobs:
 
       - name: Publish
         run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
