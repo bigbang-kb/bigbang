@@ -1,0 +1,207 @@
+#!/usr/bin/env node
+// bigbang-kb: installs the /bigbang and /gravity skills into a hub folder.
+// No dependencies. Copies files only; it never runs bigbang itself.
+"use strict";
+
+const fs = require("fs");
+const path = require("path");
+const readline = require("readline");
+
+const PKG = require("../package.json");
+const SKILLS_SRC = path.join(__dirname, "..", "skills");
+const SKILLS = ["bigbang", "gravity"];
+
+// Where each AI tool looks for project skills. Keep in step with
+// skills/bigbang/references/install.md.
+const TOOLS = {
+  claude: { name: "Claude Code", folder: ".claude/skills" },
+  copilot: { name: "GitHub Copilot", folder: ".github/skills" },
+  codex: { name: "OpenAI Codex", folder: ".agents/skills" },
+  cursor: { name: "Cursor", folder: ".cursor/skills" },
+  gemini: { name: "Gemini CLI", folder: ".gemini/skills" },
+};
+
+const HELP = `bigbang-kb ${PKG.version}: install the bigbang and gravity skills
+
+Usage:
+  npx bigbang-kb init [options]     set up a hub folder with both skills
+  npx bigbang-kb update [options]   replace the installed skills with this version
+  npx bigbang-kb --version
+  npx bigbang-kb --help
+
+Options:
+  --tool <name>   ${Object.keys(TOOLS).join(", ")}
+                  (default: detected from the folder, else asked, else claude)
+  --dir <path>    the hub folder (default: the current folder)
+  --force         init: replace skills that are already installed
+
+A hub is the folder that holds your projects' T0.yaml files, knowledge bases
+and project skills (projects/<name>/). Open your AI tool there and run:
+  /bigbang init https://github.com/<org>/<repo>
+
+Docs: ${PKG.homepage}`;
+
+function fail(msg) {
+  console.error(`bigbang-kb: ${msg}`);
+  process.exit(1);
+}
+
+function parseArgs(argv) {
+  const opts = { cmd: null, tool: null, dir: process.cwd(), force: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === "--help" || a === "-h") opts.cmd = "help";
+    else if (a === "--version" || a === "-v") opts.cmd = "version";
+    else if (a === "--force") opts.force = true;
+    else if (a === "--tool" || a === "--dir") {
+      const v = argv[++i];
+      if (!v) fail(`${a} needs a value`);
+      if (a === "--tool") opts.tool = v.toLowerCase();
+      else opts.dir = path.resolve(v);
+    } else if (a.startsWith("--tool=")) opts.tool = a.slice(7).toLowerCase();
+    else if (a.startsWith("--dir=")) opts.dir = path.resolve(a.slice(6));
+    else if (!a.startsWith("-") && !opts.cmd) opts.cmd = a;
+    else fail(`unknown argument: ${a}\n\n${HELP}`);
+  }
+  if (opts.tool && !TOOLS[opts.tool]) {
+    fail(`unknown tool "${opts.tool}". Use one of: ${Object.keys(TOOLS).join(", ")}`);
+  }
+  return opts;
+}
+
+function copyDir(src, dest) {
+  fs.mkdirSync(dest, { recursive: true });
+  for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+    const s = path.join(src, entry.name);
+    const d = path.join(dest, entry.name);
+    if (entry.isDirectory()) copyDir(s, d);
+    else if (entry.isFile()) fs.copyFileSync(s, d);
+  }
+}
+
+// The skill's name from its SKILL.md frontmatter, or null.
+function skillName(dir) {
+  try {
+    const text = fs.readFileSync(path.join(dir, "SKILL.md"), "utf8");
+    const m = text.match(/^---\r?\n[\s\S]*?^name:\s*["']?([\w-]+)/m);
+    return m ? m[1] : null;
+  } catch {
+    return null;
+  }
+}
+
+function installedTools(dir) {
+  return Object.keys(TOOLS).filter((t) =>
+    SKILLS.some((s) => skillName(path.join(dir, TOOLS[t].folder, s)) === s)
+  );
+}
+
+function detectTools(dir) {
+  // A tool counts as present if its config folder exists. For Copilot, .github/
+  // alone is too common (workflows), so require .github/skills/.
+  const present = [];
+  if (fs.existsSync(path.join(dir, ".claude"))) present.push("claude");
+  if (fs.existsSync(path.join(dir, ".github", "skills"))) present.push("copilot");
+  if (fs.existsSync(path.join(dir, ".agents"))) present.push("codex");
+  if (fs.existsSync(path.join(dir, ".cursor"))) present.push("cursor");
+  if (fs.existsSync(path.join(dir, ".gemini"))) present.push("gemini");
+  return present;
+}
+
+function ask(question) {
+  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  return new Promise((resolve) => rl.question(question, (a) => { rl.close(); resolve(a.trim()); }));
+}
+
+async function chooseTool(opts) {
+  if (opts.tool) return opts.tool;
+  const found = detectTools(opts.dir);
+  if (found.length === 1) {
+    console.log(`Found ${TOOLS[found[0]].name} settings in this folder; installing for it (--tool to change).`);
+    return found[0];
+  }
+  if (!process.stdin.isTTY) {
+    console.log("No single AI tool detected; installing for Claude Code (--tool to change).");
+    return "claude";
+  }
+  const keys = Object.keys(TOOLS);
+  console.log("Which AI tool will you use bigbang in?");
+  keys.forEach((k, i) => console.log(`  ${i + 1}. ${TOOLS[k].name}  (${TOOLS[k].folder}/)`));
+  const answer = await ask("Number [1]: ");
+  const n = answer === "" ? 1 : Number(answer);
+  if (!Number.isInteger(n) || n < 1 || n > keys.length) fail("no tool chosen");
+  return keys[n - 1];
+}
+
+async function init(opts) {
+  fs.mkdirSync(opts.dir, { recursive: true });
+  const tool = await chooseTool(opts);
+  const target = path.join(opts.dir, TOOLS[tool].folder);
+
+  for (const s of SKILLS) {
+    const dest = path.join(target, s);
+    if (fs.existsSync(dest)) {
+      if (skillName(dest) !== s) {
+        fail(`${dest} exists and isn't the ${s} skill. Move it away first.`);
+      }
+      if (!opts.force) {
+        fail(`${s} is already installed in ${TOOLS[tool].folder}/. Run "npx bigbang-kb update" to replace it.`);
+      }
+    }
+  }
+  for (const s of SKILLS) {
+    const dest = path.join(target, s);
+    fs.rmSync(dest, { recursive: true, force: true });
+    copyDir(path.join(SKILLS_SRC, s), dest);
+  }
+
+  fs.mkdirSync(path.join(opts.dir, "projects"), { recursive: true });
+  const attrs = path.join(opts.dir, ".gitattributes");
+  if (!fs.existsSync(attrs)) {
+    fs.writeFileSync(attrs, "# Keep LF line endings: knowledge base page hashes are computed over LF text.\n* text=auto eol=lf\n");
+  }
+
+  const rel = path.relative(process.cwd(), opts.dir) || ".";
+  console.log(`
+Installed bigbang ${PKG.version} for ${TOOLS[tool].name}:
+  ${path.join(rel, TOOLS[tool].folder, "bigbang")}
+  ${path.join(rel, TOOLS[tool].folder, "gravity")}
+  ${path.join(rel, "projects")}   your projects go here
+
+Next: open ${TOOLS[tool].name} in ${rel === "." ? "this folder" : rel} and run
+  /bigbang init https://github.com/<org>/<repo>
+then /bigbang <name> to build the knowledge base.`);
+}
+
+function update(opts) {
+  const tools = opts.tool ? [opts.tool] : installedTools(opts.dir);
+  if (tools.length === 0) {
+    fail(`no installed bigbang skills found in ${opts.dir}. Run "npx bigbang-kb init" first, or pass --dir.`);
+  }
+  for (const tool of tools) {
+    const target = path.join(opts.dir, TOOLS[tool].folder);
+    for (const s of SKILLS) {
+      const dest = path.join(target, s);
+      if (fs.existsSync(dest) && skillName(dest) !== s) {
+        fail(`${dest} isn't the ${s} skill; not touching it.`);
+      }
+      fs.rmSync(dest, { recursive: true, force: true });
+      copyDir(path.join(SKILLS_SRC, s), dest);
+    }
+    console.log(`Updated bigbang and gravity to ${PKG.version} in ${TOOLS[tool].folder}/ (${TOOLS[tool].name}).`);
+  }
+  console.log("Your projects, knowledge bases and project skills were not changed.");
+}
+
+async function main() {
+  const opts = parseArgs(process.argv.slice(2));
+  switch (opts.cmd) {
+    case "init": return init(opts);
+    case "update": return update(opts);
+    case "version": return console.log(PKG.version);
+    case "help": case null: return console.log(HELP);
+    default: fail(`unknown command "${opts.cmd}"\n\n${HELP}`);
+  }
+}
+
+main().catch((e) => fail(e.message));

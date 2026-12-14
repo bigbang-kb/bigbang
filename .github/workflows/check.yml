@@ -29,3 +29,10 @@ jobs:
 
       - name: Links in markdown
         run: python scripts/check_links.py
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "18"
+
+      - name: npx installer
+        run: bash scripts/test_cli.sh

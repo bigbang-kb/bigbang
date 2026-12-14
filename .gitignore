@@ -9,3 +9,7 @@ Thumbs.db
 **/.bigbang/cache/
 .bigbang-cache/
 **/.bigbang/notes/
+
+# npm pack output
+*.tgz
+node_modules/

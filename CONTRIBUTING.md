@@ -50,6 +50,7 @@ pip install jsonschema pyyaml
 python scripts/validate_t0.py          # every T0 in the repo, plus schema tests
 python scripts/check_kb.py projects/sample
 python scripts/check_links.py         # relative links and #anchors in markdown
+bash scripts/test_cli.sh               # the npx installer (needs Node.js 18+)
 ```
 
 ## Pull requests

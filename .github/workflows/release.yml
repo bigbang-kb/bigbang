@@ -1,0 +1,49 @@
+name: release
+
+# Publishes the bigbang-kb package to npm when a version tag is pushed:
+#   1. set "version" in package.json, commit
+#   2. git tag v0.1.0 && git push origin v0.1.0
+# Needs the repository secret NPM_TOKEN (an npm automation token).
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  id-token: write   # npm provenance
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
+
+      - name: Tag matches package.json
+        run: |
+          v=$(node -p "require('./package.json').version")
+          if [ "v$v" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME doesn't match package.json version $v"; exit 1
+          fi
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Checks
+        run: |
+          pip install jsonschema pyyaml
+          python scripts/validate_t0.py
+          python scripts/check_kb.py projects/sample
+          python scripts/check_links.py
+          bash scripts/test_cli.sh
+
+      - name: Publish
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

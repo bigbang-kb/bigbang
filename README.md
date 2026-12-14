@@ -71,17 +71,27 @@ flowchart LR
 
 - An AI coding tool that supports `SKILL.md` skills, e.g. Claude Code.
 - `git`.
+- [Node.js](https://nodejs.org) 18 or later, only for the one-line installer.
 - Read access to the project's sources: the repos, and any wiki or other systems you want included.
 
 ### 1. Install the skills into a hub folder
 
-bigbang writes each project's T0, knowledge base and assistant into one folder of your own, the **hub**. Create it and copy both skills into it. They work as a pair.
+bigbang writes each project's T0, knowledge base and assistant into one folder of your own, the **hub**. Create it and install both skills into it (they work as a pair). With [Node.js](https://nodejs.org) 18 or later:
+
+```bash
+mkdir my-hub && cd my-hub
+npx bigbang-kb init
+```
+
+It asks which AI tool you use, or detects it from the folder, and copies the skills into that tool's skills folder. Use `--tool claude|copilot|codex|cursor|gemini` to choose directly. Then open your AI tool in `my-hub/` and run everything there. Later, `npx bigbang-kb update` replaces the skills with the newest version and never touches your projects.
+
+<details>
+<summary>Without Node.js: copy the skills by hand</summary>
 
 ```bash
 git clone https://github.com/bigbang-kb/bigbang.git
 mkdir -p my-hub/.claude/skills my-hub/projects
 cp -r bigbang/skills/bigbang bigbang/skills/gravity my-hub/.claude/skills/
-cd my-hub && git init
 ```
 
 On Windows (PowerShell):
@@ -90,10 +100,9 @@ On Windows (PowerShell):
 git clone https://github.com/bigbang-kb/bigbang.git
 New-Item -ItemType Directory -Force my-hub/.claude/skills, my-hub/projects | Out-Null
 Copy-Item -Recurse bigbang/skills/bigbang, bigbang/skills/gravity my-hub/.claude/skills/
-cd my-hub; git init
 ```
 
-The commands above use Claude Code's skills folder. For other tools, copy the two folders into that tool's folder instead:
+These use Claude Code's skills folder. For other tools, copy the two folders into that tool's folder instead:
 
 | Tool | Project skills folder |
 |---|---|
@@ -101,9 +110,12 @@ The commands above use Claude Code's skills folder. For other tools, copy the tw
 | GitHub Copilot | `.github/skills/` |
 | OpenAI Codex | `.agents/skills/` |
 | Cursor | `.cursor/skills/` (also reads `.claude/skills/` and `.agents/skills/`) |
+| Gemini CLI | `.gemini/skills/` |
 | Others | Check your tool's docs for where it loads `SKILL.md` skills from |
 
-The bigbang clone is only where you copy the skills from. Open your AI tool in `my-hub/` and run everything there. An `npx` installer is on the [roadmap](#roadmap).
+</details>
+
+To share the hub with your team, make it a git repository (`git init`) and commit it.
 
 ### 2. Try it on a public project
 
@@ -397,7 +409,7 @@ Details are in [`references/safety.md`](skills/bigbang/references/safety.md).
 - [x] First real end-to-end bang on a public project ([Online Boutique](https://github.com/GoogleCloudPlatform/microservices-demo), 12 services), in Claude Code
 - [ ] First gravity update on a real upstream change
 - [ ] Tested in GitHub Copilot, OpenAI Codex and Cursor
-- [ ] `npx` installer that installs `/bigbang` and `/gravity` together
+- [x] `npx bigbang-kb` installer that installs `/bigbang` and `/gravity` together
 - [ ] Claude Code plugin marketplace listing
 
 **Phase 2: the universe**
@@ -423,7 +435,8 @@ skills/gravity/
 ├── SKILL.md                  the /gravity skill: usage and steps
 └── references/               change detection, page impact, scheduling
 projects/sample/              example T0 and the output layout (skeleton)
-scripts/                      checks run by CI: T0 files, the sample knowledge base, links
+bin/cli.js, package.json      the npx bigbang-kb installer (copies the skills; no dependencies)
+scripts/                      checks run by CI: T0 files, the sample knowledge base, links, the installer
 ```
 
 `universe/` will join in phase 2.
