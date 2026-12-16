@@ -6,6 +6,8 @@
 
 > **Status: early stage.** Phase 1 is in progress. `/bigbang` has been tested end to end in Claude Code on a public 12-service project; other AI tools are untested so far. Try it, break it and tell us what happened. See the [roadmap](#roadmap).
 
+**See a real one:** [bigbang-kb/demo-online-boutique](https://github.com/bigbang-kb/demo-online-boutique) holds the knowledge base and assistant that bigbang generated from Google's Online Boutique, published as generated. Read it on GitHub, or clone it and ask `/online-boutique` questions.
+
 **Contents:** [What is bigbang?](#what-is-bigbang) · [Quick start](#quick-start) · [What it looks like](#what-it-looks-like) · [What you get](#what-you-get) · [The T0.yaml](#the-t0yaml) · [Using it across a company](#using-bigbang-across-a-company-build-your-universe) · [Safety and privacy](#safety-and-privacy) · [Troubleshooting](#troubleshooting) · [Roadmap](#roadmap) · [Contributing](#contributing)
 
 ---
@@ -204,7 +206,7 @@ The assistant answers from these pages and cites them too:
 >
 > **Assistant:** A flat $8.99 for any order with at least one item, whatever the address or the number of items. The quote comes from the shipping service (`components/shippingservice.md`, citing `src/shippingservice/quote.go#L34-L39`)…
 
-[`projects/sample/`](projects/sample/) shows the complete layout for a fictional bookshop. It's a skeleton: the files, frontmatter and sections are real, but there's no content, because its sources are imaginary.
+The complete Online Boutique knowledge base and assistant are in the [demo repo](https://github.com/bigbang-kb/demo-online-boutique). [`projects/sample/`](projects/sample/) shows the complete layout for a fictional bookshop. It's a skeleton: the files, frontmatter and sections are real, but there's no content, because its sources are imaginary.
 
 ## What you get
 
