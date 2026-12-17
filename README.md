@@ -1,6 +1,6 @@
 # bigbang
 
-**Turn a project's scattered engineering artifacts into a knowledge base, and an AI assistant that anyone in the organization can ask.**
+**Turn your AI tool into an expert on your systems.**
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
@@ -14,31 +14,30 @@
 
 ## What is bigbang?
 
-The truth about how a project works lives in its engineering artifacts:
-- git repositories;
-- CI/CD pipelines;
-- package registries;
-- API gateway configs;
-- database schemas;
-- wikis, dashboards and alert rules.
+**Today, Engineering knowledge is scattered.**
 
-That truth is scattered, and hard to reach for almost everyone who needs it:
+- Code is in Git repositories.
+- API definitions are elsewhere.
+- Infrastructure and deployment configs are somewhere else.
+- Architecture decisions are in documents and wikis.
+- Operational knowledge spread across teams.
 
-- **New team members** spend weeks piecing it together.
-- **Product owners and business analysts** ask *"what happens when a customer cancels an order?"* and wait for the one person who knows.
-- **Support and operations** need to know what an alert means and who owns the failing part.
-- **Other teams** need to know which API to call and what data it returns.
-- **AI tools** only see the repository they're opened in, so they guess the rest.
+**Your AI tool sees almost none of it.** It sees the repository you have open and guesses the rest.
 
-**bigbang fixes that, one project at a time.** You describe a project once in a small `T0.yaml` file and run `/bigbang`. bigbang reads every source you listed and produces:
+**People have the same problem.** New team members spend weeks piecing it together. Product owners wait for the one person who knows. Support has to find out what an alert means and who owns it.
 
-- **a knowledge base:** a standardized set of pages that both people and AI can read. It starts with plain-language overviews anyone can follow, then goes into technical depth: architecture, components, APIs, data, build and deploy, infrastructure, operations. Every fact carries a citation back to where it came from.
-- **a project assistant:** e.g. `/my-project`, a skill that knows the whole project and answers at the level of whoever is asking. An engineer can ask *"how does an order reach the database?"*. A product owner can ask *"what happens if a book sells out during checkout?"*. Both get an answer they can follow, with sources. If you've connected your log, monitoring or ticket systems, it can also look things up there, e.g. *"why are orders failing in production right now?"*
+**bigbang brings it together, one project at a time.** You list your sources once in a small `T0.yaml` file and run `/bigbang`. It reads them and creates:
+
+- **A knowledge base for your AI to work from.** It covers the architecture, components, APIs, data, deployment and operations, and every fact cites its source. People can read it too, as markdown or as a website.
+- **An assistant that knows your project,** e.g. `/my-project`. An engineer can ask *"how does an order reach the database?"* and a product owner can ask *"what happens if a book sells out during checkout?"* Both get an answer they can follow, with sources.
+
+When the project changes, run `/gravity` to bring the knowledge base up to date.
 
 **What makes it different:**
 
 - **Made for any AI tool.** bigbang is a set of agent skills: plain markdown instructions in the open `SKILL.md` format, which Claude Code, GitHub Copilot, OpenAI Codex, Cursor and other tools support. It has been tested in Claude Code so far.
 - **No new connectors and no server.** bigbang uses the access your AI tool already has: your files, `git`, your shell, and any MCP servers you've connected. (MCP servers are connectors your AI tool can use to reach other systems, e.g. Confluence, Jira, Grafana or a database.)
+- **Live answers too.** If you've connected your log, monitoring or ticket systems, the assistant can look things up there, e.g. *"why are orders failing in production right now?"*
 - **Standardized output.** Every project's knowledge base has the same layout, so assistants, people and (later) agents can work with any project the same way.
 - **Safe by default.** bigbang is read-only towards sources, reads database schemas only, redacts secrets, and asks before running commands.
 
