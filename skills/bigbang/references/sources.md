@@ -19,7 +19,7 @@ A source is a **collection** when its `from` names many repositories rather than
 - a local folder that is not itself a git work tree but contains git work trees (look two levels deep);
 - any `from` combined with `repos:`.
 
-If you can't tell whether a URL names one repo or many, ask in the run plan.
+If you can't tell whether a URL names one repo or many, ask before downloading anything.
 
 **Listing the repos.** Use the first of these that works:
 

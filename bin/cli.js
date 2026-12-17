@@ -21,6 +21,13 @@ const TOOLS = {
   gemini: { name: "Gemini CLI", folder: ".gemini/skills" },
 };
 
+// The starting points /bigbang init accepts. Keep in step with
+// skills/bigbang/references/init.md.
+const INIT_EXAMPLES = `  /bigbang init <wiki-page-url>                   your project's wiki page
+  /bigbang init https://github.com/<org>/<repo>   one repository
+  /bigbang init https://github.com/<org>          all repositories of an org or project
+  /bigbang init <folder>                          code already on your machine`;
+
 const HELP = `bigbang-kb ${PKG.version}: install the bigbang and gravity skills
 
 Usage:
@@ -36,8 +43,9 @@ Options:
   --force         init: replace skills that are already installed
 
 A hub is the folder that holds your projects' T0.yaml files, knowledge bases
-and project skills (projects/<name>/). Open your AI tool there and run:
-  /bigbang init https://github.com/<org>/<repo>
+and project skills (projects/<name>/). Open your AI tool there and start from
+whatever describes your project best:
+${INIT_EXAMPLES}
 
 Docs: ${PKG.homepage}`;
 
@@ -168,9 +176,12 @@ Installed bigbang ${PKG.version} for ${TOOLS[tool].name}:
   ${path.join(rel, TOOLS[tool].folder, "gravity")}
   ${path.join(rel, "projects")}   your projects go here
 
-Next: open ${TOOLS[tool].name} in ${rel === "." ? "this folder" : rel} and run
-  /bigbang init https://github.com/<org>/<repo>
-then /bigbang <name> to build the knowledge base.`);
+Next: open ${TOOLS[tool].name} in ${rel === "." ? "this folder" : rel} and start from
+whatever describes your project best:
+${INIT_EXAMPLES}
+
+That drafts a T0.yaml for you to check. Then build the knowledge base:
+  /bigbang <name>`);
 }
 
 function update(opts) {

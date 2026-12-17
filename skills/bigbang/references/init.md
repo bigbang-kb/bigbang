@@ -51,11 +51,15 @@ Drafts a T0.yaml so trying bigbang takes two commands: `/bigbang init` and then 
    - Set `knowledgebase.depth: quick`, uncommented, so the first run is fast.
    - If the T0 goes into a hub that has `projects/T0.base.yaml`, add `extends: ../T0.base.yaml`, uncommented, with a comment saying which shared settings it brings in (environments, live systems…). Leave out from the new T0 anything the base already provides.
 7. **Check it** against `t0.schema.json`, the same as step 1 of the bang.
-8. **Show it.** Show the T0 to the user with a short summary: N sources found, where the T0 was written. Ask:
+8. **Show it.** Show the T0 to the user, then close with a short summary that holds only:
+   - where the T0 was written;
+   - what was found: the number of sources and, for a wiki page, the pages read;
+   - what the user should check or fill in: TODOs, links that didn't resolve, anything you were unsure about;
+   - this question:
 
-   > Bang now, or edit the T0 first?
+     > Run bigbang now, or edit the T0 first?
 
-   If they say bang, run the bang on it.
+   Leave out how you worked, e.g. that the schema check passed, that you are writing the summary, or how you read the command. If they want to run it, do the bigbang on this T0.
 
 ## From a repo URL
 

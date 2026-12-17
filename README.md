@@ -6,7 +6,7 @@
 
 > **Status: early stage.** Phase 1 is in progress. `/bigbang` has been tested end to end in Claude Code on a public 12-service project; other AI tools are untested so far. Try it, break it and tell us what happened. See the [roadmap](#roadmap).
 
-**See a real one:** [bigbang-kb/demo-online-boutique](https://github.com/bigbang-kb/demo-online-boutique) holds the knowledge base and assistant that bigbang generated from Google's Online Boutique, published as generated. Read it on GitHub, or clone it and ask `/online-boutique` questions.
+**See a real one:** [bigbang-kb/demo-online-boutique](https://github.com/bigbang-kb/demo-online-boutique) holds the knowledge base and assistant that bigbang generated from Google's Online Boutique, with the knowledge base pages exactly as bigbang wrote them. Read it on GitHub, or clone it and ask `/online-boutique` questions.
 
 **Contents:** [What is bigbang?](#what-is-bigbang) · [Quick start](#quick-start) · [What it looks like](#what-it-looks-like) · [What you get](#what-you-get) · [The T0.yaml](#the-t0yaml) · [Using it across a company](#using-bigbang-across-a-company-build-your-universe) · [Safety and privacy](#safety-and-privacy) · [Troubleshooting](#troubleshooting) · [Roadmap](#roadmap) · [Contributing](#contributing)
 
@@ -143,7 +143,7 @@ Then, in your AI tool:
 /bigbang online-boutique
 ```
 
-bigbang shows what it will read and asks before it starts. It clones the repo, reads it, and writes the knowledge base and an assistant next to the T0. The assistant is named after `project.name`, so ask it:
+bigbang shows what it will read, then starts. It clones the repo, reads it, and writes the knowledge base and an assistant next to the T0. The assistant is named after `project.name`, so ask it:
 
 ```text
 /online-boutique in plain terms, what does this shop do?
@@ -159,10 +159,10 @@ Open `projects/online-boutique/knowledgebase/index.md` to read the pages, or `kn
 Let bigbang draft a T0 from wherever your project is best described:
 
 ```text
-/bigbang init ../my-project-repos                            # a folder with your cloned repos
+/bigbang init mcp://wiki/spaces/PROJ/pages/Project Overview  # the project's wiki page (or its URL)
 /bigbang init https://github.com/my-org/my-app               # one repository
 /bigbang init https://git.example.com/projects/PROJ          # a whole project or org on your git host
-/bigbang init mcp://wiki/spaces/PROJ/pages/Project Overview  # the project's wiki page (or its URL)
+/bigbang init ../my-project-repos                            # a folder with your cloned repos
 ```
 
 From a wiki page, it reads that page and up to 20 related pages (`--pages` changes that). It drafts the repos, environments, log and monitoring links and owners from them, and marks every value with the page it came from, so you can check it.
@@ -386,7 +386,7 @@ A knowledge base is shared widely, so bigbang is careful about what goes into it
 - **Read-only.** It never writes, commits or pushes to the systems it reads.
 - **Schema only.** It never reads row data from databases.
 - **Redaction.** It redacts secrets (keys, tokens, passwords, connection strings) and skips `.env` files, private keys and credential files.
-- **Confirmation.** It shows every command before running it and asks first.
+- **Confirmation.** If your T0 lists commands to run (`$ command` sources), it shows them and asks first; `safety.commands` changes that. It reads the repos and pages in the T0 without asking.
 - **Live lookups are read-only.** The project assistant only reads logs, monitoring and tickets, keeps queries narrow, masks personal data, and never stores the results. `safety.live` can make it ask first, or turn lookups off.
 - **Honesty.** It doesn't invent. Every fact is cited, and gaps go into `open-questions.md`.
 - **Your AI tool's model sees what bigbang reads.** bigbang runs inside your AI tool, so the code and documents it reads are sent to the model that tool uses. Use a tool and model your organization allows for that material.

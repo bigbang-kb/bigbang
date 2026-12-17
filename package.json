@@ -1,6 +1,6 @@
 {
   "name": "bigbang-kb",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Installs the bigbang and gravity agent skills: turn a project's repos, pipelines, configs and docs into a cited knowledge base and an AI assistant.",
   "keywords": [
     "agent-skills",

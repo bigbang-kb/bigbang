@@ -91,7 +91,7 @@ Below, `<root>` means the folder that contains the T0.yaml, and `<slug>` is the 
 
 On any error, stop before reading any source. Quote the offending key and say how to fix it.
 
-### Step 2: Show the run plan and confirm
+### Step 2: Show the run plan
 
 First **expand collections** (`references/sources.md`, "Collections"): list the repos of every source whose `from` is a whole project, org, group or folder, apply `repos`, skip archived repos, and turn each repo into its own source with the repo name (plus `prefix`) as its id. If an expanded id clashes with another source, stop and suggest a `prefix`.
 
@@ -105,9 +105,9 @@ Show the user, in one message:
 - every `$ command` exactly as it will run, after `${env:...}` expansion is applied **inside the shell**. Show `${env:NAME}`, not the value;
 - the depth, and whether HTML and the skill install are on.
 
-Then ask once to proceed.
+Then say that you are starting, e.g. "Downloading 1 repository and building the knowledge base…", and **go on without asking**. Running `/bigbang` is the go-ahead to clone, fetch and write the output.
 
-If `safety.commands` is `ask`, this confirmation covers the commands listed. If it is `deny`, mark command sources as skipped.
+**The one exception is `$ command` sources**, which run arbitrary commands on the user's machine. If the plan has any and `safety.commands` is `ask`, ask once before starting. A yes covers the commands listed; on a no, mark those sources as skipped and carry on with the rest. If it is `deny`, mark them as skipped without asking.
 
 Then create `<root>/.bigbang/` and write `state.json` with `"status": "in-progress"` and `"completed_steps": []` (format in `references/knowledgebase.md`). Write `<root>/.bigbang/.gitignore` containing `cache/` and `notes/`. Write `<root>/.gitattributes` containing `* text=auto eol=lf`, unless it exists, so git keeps LF line endings in the T0, the knowledge base and the state on every machine.
 
@@ -198,4 +198,7 @@ Only if `knowledgebase.html` is true: follow `references/html.md` and write `<ro
 - **Schema, not data.** For databases, read structure only. Never read or copy row data.
 - **No secrets in output.** Follow `references/safety.md`. Never print secrets in chat either.
 - **Paths.** Resolve paths in T0 relative to `<root>`. Write paths in the KB and state files with forward slashes, relative to `<root>` or to the source root.
+- **Write files with your file-writing tool,** one page per call. Don't pass page contents through a shell command: Windows limits how long a command can be, and quoting can corrupt the text. If the shell is all you have, write one file per command, and split a long page into several appends.
+- **Tell the user about their project, not about your work.** Keep progress messages short and say what is happening ("Reading 12 services…"). Leave out internal checks, retries that succeeded and how you read the command. Always report what affects the result: skipped or failed sources, and anything the user must fix.
+- **Say "run bigbang" to the user,**.
 - **Ask, don't guess, about scope.** Ask the user when something about scope is ambiguous, e.g. a monorepo with unrelated projects. Don't ask about things you can find out by reading.

@@ -28,7 +28,7 @@ This skill is instructions only. Use whatever your tool offers to read files, li
 |---|---|
 | A path to a T0.yaml, or a name such as `sample` (meaning `projects/<name>/T0.yaml` in the hub) | Update that project. |
 | Nothing | Use `./T0.yaml` if it exists. Otherwise find the hub, list its `projects/*/T0.yaml` that have a knowledge base, and ask which one. |
-| `--all` | Find the hub, then every `projects/*/T0.yaml` in it with a completed knowledge base, one after another. Show one combined plan and confirm once. |
+| `--all` | Find the hub, then every `projects/*/T0.yaml` in it with a completed knowledge base, one after another. Show one combined plan, and ask at most once (step 6). |
 | `--check` | Only report how far behind the knowledge base is. Change nothing (step 3 only). |
 | `--dry-run` | Run steps 1–5 and show the plan, then stop. Change nothing. |
 | `--only <id>` | Look for changes in that source only: a source id, a repo id from a collection, or a collection id (its listing and all its repos). Changes to the T0 itself are still applied. |
@@ -88,7 +88,7 @@ For every page you're about to update or delete:
      - **skip** this page this time (it stays as it is, flagged in the report); or
      - **keep the edit as a human note** by wrapping the edited text in human markers, then update the page around it.
 
-### Step 6: Show the plan and confirm
+### Step 6: Show the plan
 
 Show, in one message:
 - the T0 changes (including its base file, if it uses `extends`);
@@ -101,7 +101,8 @@ Show, in one message:
 Then:
 - **Large change:** if the plan touches more than 60% of the pages, or `knowledgebase.depth` changed, say that a fresh `/bigbang` may give a better result. Let the user choose.
 - **`--dry-run`:** stop here.
-- **Otherwise** ask once to proceed. For runs nobody is watching, see "Unattended runs" below.
+- **`$ command` sources:** if any will run and `safety.commands` is `ask`, ask once before running them. On a no, mark them "not checked" and carry on with the rest.
+- **Otherwise** say that you are starting and go on without asking. For runs nobody is watching, see "Unattended runs" below.
 
 Then set `state.json` `"status": "updating"` and `"gravity": { "started": <now>, "pages_written": [] }`.
 
@@ -115,7 +116,7 @@ For new sources from step 2, run the full bigbang survey.
 
 ### Step 8: Update the pages
 
-Follow `<bigbang>/references/knowledgebase.md` for the format and the audience layering (plain language first).
+Follow `<bigbang>/references/knowledgebase.md` for the format and the audience layering (plain language first). Write each page with your file-writing tool, not through a shell command: Windows limits how long a command can be.
 
 - **Update in place.**
   - Keep the page's structure, and every section whose citations still hold.
@@ -174,7 +175,7 @@ Write these **last** (see "Write the revisions last" in `knowledgebase.md`):
 
 gravity may run with nobody watching: a scheduled job, a CI pipeline, or an AI tool in headless mode. The request or the environment says so. In that case:
 
-- Skip the confirmation in step 6. With `--dry-run`, just print the plan.
+- Don't ask anything in step 6. With `--dry-run`, just print the plan.
 - **Never run `$ command` sources** unless `safety.commands` is `allow`. Mark them "not checked".
 - **Never overwrite a hand-edited page.** Skip it and list it in the report.
 - **Never start a fresh `/bigbang`,** even for large changes. Recommend one in the report.
