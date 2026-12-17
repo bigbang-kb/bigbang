@@ -4,6 +4,10 @@
 
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
+**See it in one minute:**
+
+https://github.com/user-attachments/assets/13651d1e-07ba-4a8f-a208-9dc01799d5a1
+
 > **Status: early stage.** Phase 1 is in progress. `/bigbang` has been tested end to end in Claude Code on a public 12-service project; other AI tools are untested so far. Try it, break it and tell us what happened. See the [roadmap](#roadmap).
 
 **See a real one:** [bigbang-kb/demo-online-boutique](https://github.com/bigbang-kb/demo-online-boutique) holds the knowledge base and assistant that bigbang generated from Google's Online Boutique, with the knowledge base pages exactly as bigbang wrote them. Read it on GitHub, or clone it and ask `/online-boutique` questions.
@@ -14,13 +18,13 @@
 
 ## What is bigbang?
 
-**Today, Engineering knowledge is scattered.**
+**Today, engineering knowledge is scattered.**
 
 - Code is in Git repositories.
 - API definitions are elsewhere.
 - Infrastructure and deployment configs are somewhere else.
 - Architecture decisions are in documents and wikis.
-- Operational knowledge spread across teams.
+- Operational knowledge is spread across teams.
 
 **Your AI tool sees almost none of it.** It sees the repository you have open and guesses the rest.
 
