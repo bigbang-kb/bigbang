@@ -164,12 +164,15 @@ Write these **last** (see "Write the revisions last" in `knowledgebase.md`):
    - `"status": "complete"`;
    - remove the `gravity` field.
 
+**Publish to universe**, as in bigbang step 9: from the hub root, run `npx bigbang-kb announce <slug>`. The universe moves the project's agent to the updated knowledge base. It does nothing when no universe is configured or running on this machine, and a failure never fails the run. Skip it in unattended runs (see below).
+
 **Report** in plain language:
 - what changed in the project, in 2–5 bullets that mirror the changelog entry;
 - the pages updated, added and removed, as counts plus a link to `changelog.md`;
 - pages skipped because of hand edits;
 - sources that failed and why;
-- whether the skill was refreshed.
+- whether the skill was refreshed;
+- what the publish step said, in one line.
 
 ## Unattended runs
 
@@ -179,6 +182,7 @@ gravity may run with nobody watching: a scheduled job, a CI pipeline, or an AI t
 - **Never run `$ command` sources** unless `safety.commands` is `allow`. Mark them "not checked".
 - **Never overwrite a hand-edited page.** Skip it and list it in the report.
 - **Never start a fresh `/bigbang`,** even for large changes. Recommend one in the report.
+- **Don't publish to universe.** The changes still need review; the hub's publish-on-merge job publishes them once they are merged.
 - End with the report. The job that ran gravity decides what to do with the changes, e.g. open a pull request.
 
 ## Rules

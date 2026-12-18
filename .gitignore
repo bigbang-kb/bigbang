@@ -10,6 +10,9 @@ Thumbs.db
 .bigbang-cache/
 **/.bigbang/notes/
 
+# Private working notes (plans for Claude Code sessions)
+.notes/
+
 # npm pack output
 *.tgz
 node_modules/

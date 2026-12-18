@@ -1,12 +1,14 @@
 #!/usr/bin/env node
-// bigbang-kb: installs the /bigbang and /gravity skills into a hub folder.
-// No dependencies. Copies files only; it never runs bigbang itself.
+// bigbang-kb: installs the /bigbang and /gravity skills into a hub folder, and
+// publishes knowledge bases to a universe (announce).
+// No dependencies. It never runs bigbang itself.
 "use strict";
 
 const fs = require("fs");
 const path = require("path");
 const readline = require("readline");
 
+const { announce } = require("./announce");
 const PKG = require("../package.json");
 const SKILLS_SRC = path.join(__dirname, "..", "skills");
 const SKILLS = ["bigbang", "gravity"];
@@ -33,14 +35,25 @@ const HELP = `bigbang-kb ${PKG.version}: install the bigbang and gravity skills
 Usage:
   npx bigbang-kb init [options]     set up a hub folder with both skills
   npx bigbang-kb update [options]   replace the installed skills with this version
+  npx bigbang-kb announce <project>... | --all [options]
+                                    publish knowledge bases to a universe
   npx bigbang-kb --version
   npx bigbang-kb --help
 
 Options:
   --tool <name>   ${Object.keys(TOOLS).join(", ")}
                   (default: detected from the folder, else asked, else claude)
-  --dir <path>    the hub folder (default: the current folder)
+  --dir <path>    the hub folder (default: the current folder; announce also
+                  looks in the folders above it)
   --force         init: replace skills that are already installed
+  --all           announce: every project in the hub
+  --withdraw      announce: tell the universe the project is gone
+  --url <url>     announce: the universe (default: BIGBANG_UNIVERSE_URL, else
+                  one running on this machine; none found means nothing is sent)
+  --quiet         announce: print errors only
+
+/bigbang and /gravity run announce for you at the end of a run. In CI, set
+BIGBANG_UNIVERSE_URL and BIGBANG_UNIVERSE_TOKEN.
 
 A hub is the folder that holds your projects' T0.yaml files, knowledge bases
 and project skills (projects/<name>/). Open your AI tool there and start from
@@ -55,22 +68,38 @@ function fail(msg) {
 }
 
 function parseArgs(argv) {
-  const opts = { cmd: null, tool: null, dir: process.cwd(), force: false };
+  const opts = {
+    cmd: null,
+    args: [],
+    tool: null,
+    dir: process.cwd(),
+    force: false,
+    all: false,
+    withdraw: false,
+    url: null,
+    quiet: false,
+  };
+  const valued = { "--tool": "tool", "--dir": "dir", "--url": "url" };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
+    const eq = a.match(/^(--[a-z]+)=(.*)$/);
     if (a === "--help" || a === "-h") opts.cmd = "help";
     else if (a === "--version" || a === "-v") opts.cmd = "version";
     else if (a === "--force") opts.force = true;
-    else if (a === "--tool" || a === "--dir") {
+    else if (a === "--all") opts.all = true;
+    else if (a === "--withdraw") opts.withdraw = true;
+    else if (a === "--quiet") opts.quiet = true;
+    else if (valued[a]) {
       const v = argv[++i];
       if (!v) fail(`${a} needs a value`);
-      if (a === "--tool") opts.tool = v.toLowerCase();
-      else opts.dir = path.resolve(v);
-    } else if (a.startsWith("--tool=")) opts.tool = a.slice(7).toLowerCase();
-    else if (a.startsWith("--dir=")) opts.dir = path.resolve(a.slice(6));
+      opts[valued[a]] = v;
+    } else if (eq && valued[eq[1]]) opts[valued[eq[1]]] = eq[2];
     else if (!a.startsWith("-") && !opts.cmd) opts.cmd = a;
+    else if (!a.startsWith("-") && opts.cmd === "announce") opts.args.push(a);
     else fail(`unknown argument: ${a}\n\n${HELP}`);
   }
+  if (opts.tool) opts.tool = opts.tool.toLowerCase();
+  opts.dir = path.resolve(opts.dir);
   if (opts.tool && !TOOLS[opts.tool]) {
     fail(`unknown tool "${opts.tool}". Use one of: ${Object.keys(TOOLS).join(", ")}`);
   }
@@ -209,6 +238,18 @@ async function main() {
   switch (opts.cmd) {
     case "init": return init(opts);
     case "update": return update(opts);
+    case "announce":
+      process.exitCode = await announce({
+        dir: opts.dir,
+        slugs: opts.args,
+        all: opts.all,
+        withdraw: opts.withdraw,
+        url: opts.url,
+        quiet: opts.quiet,
+        version: PKG.version,
+        env: process.env,
+      });
+      return;
     case "version": return console.log(PKG.version);
     case "help": case null: return console.log(HELP);
     default: fail(`unknown command "${opts.cmd}"\n\n${HELP}`);

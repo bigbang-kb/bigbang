@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/bigbang-kb/bigbang/universe/src/schema/publication.v1.json",
+  "title": "bigbang publication v1",
+  "description": "What bigbang sends to a universe (npx bigbang-kb announce) to publish or withdraw one project's knowledge. The bundle is the knowledge snapshot: the universe never reads the hub itself.",
+  "type": "object",
+  "required": ["format", "action", "bigbang", "hub", "project"],
+  "properties": {
+    "format": { "const": "bigbang.publication/v1" },
+    "action": { "enum": ["publish", "withdraw"] },
+    "bigbang": {
+      "type": "object",
+      "required": ["version"],
+      "properties": {
+        "version": { "type": "string", "minLength": 1, "maxLength": 64 }
+      }
+    },
+    "hub": {
+      "description": "Which hub the project lives in. One universe serves one hub.",
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": {
+          "description": "The normalized git remote (host/path), or local:<hostname>:<path> for a hub without one.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1024
+        },
+        "remote": { "type": ["string", "null"], "maxLength": 2048 },
+        "commit": { "type": ["string", "null"], "maxLength": 128 },
+        "dirty": { "type": "boolean" }
+      }
+    },
+    "project": {
+      "type": "object",
+      "required": ["slug"],
+      "properties": {
+        "slug": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]*$", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 256 },
+        "description": { "type": "string", "maxLength": 8192 }
+      }
+    },
+    "t0_yaml": {
+      "description": "The project's T0.yaml as text. T0 holds no secrets, only ${env:...} references.",
+      "type": "string",
+      "maxLength": 1048576
+    },
+    "manifest": {
+      "description": "knowledgebase/manifest.json, as written by bigbang.",
+      "type": "object",
+      "required": ["project", "generated", "pages"],
+      "properties": {
+        "project": { "type": "object" },
+        "generated": { "type": "string", "minLength": 1 },
+        "pages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["path"],
+            "properties": {
+              "path": { "type": "string" },
+              "title": { "type": "string" },
+              "summary": { "type": "string" },
+              "kind": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
+    "state": {
+      "description": ".bigbang/state.json, as written by bigbang.",
+      "type": "object",
+      "required": ["status", "sources"],
+      "properties": {
+        "status": { "const": "complete" },
+        "sources": { "type": "object" }
+      }
+    },
+    "context": {
+      "description": "From the generated project skill (skills/<slug>/SKILL.md).",
+      "type": "object",
+      "required": ["about", "good_questions"],
+      "properties": {
+        "about": { "type": ["string", "null"], "maxLength": 262144 },
+        "good_questions": {
+          "type": "array",
+          "maxItems": 50,
+          "items": { "type": "string", "maxLength": 1000 }
+        }
+      }
+    },
+    "pages": {
+      "description": "Every knowledgebase/**/*.md page except the HTML site. Paths are relative to knowledgebase/.",
+      "type": "array",
+      "maxItems": 5000,
+      "items": {
+        "type": "object",
+        "required": ["path", "content"],
+        "properties": {
+          "path": { "type": "string", "minLength": 4, "maxLength": 512 },
+          "content": { "type": "string" }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "action": { "const": "publish" } } },
+      "then": { "required": ["t0_yaml", "manifest", "state", "context", "pages"] }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+# Build output
+dist/
+
+# Local data (database); tests use an in-memory database
+data/
+data-test/

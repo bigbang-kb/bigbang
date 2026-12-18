@@ -181,12 +181,14 @@ Only if `knowledgebase.html` is true: follow `references/html.md` and write `<ro
    - set `"status": "complete"`;
    - record the finish time;
    - add a `history` entry for this run.
-4. Report to the user, briefly:
+4. **Publish to universe.** From the hub root, run `npx bigbang-kb announce <slug>`. It sends the knowledge base to a universe if one is configured (`BIGBANG_UNIVERSE_URL`) or running on this machine, and does nothing otherwise. The universe then creates or updates the project's agent. If Node isn't available, skip this and say that `npx bigbang-kb announce <slug>` publishes later. A failure here never fails the run: report it in one line.
+5. Report to the user, briefly:
    - the pages written, as a count plus the path to `index.md`;
    - the sources skipped and why;
    - the number of open questions;
    - if the T0 has no `environments` and the KB inferred some, a ready-to-paste `environments:` block for the T0, so the next run can rely on it;
    - where the skill was installed and how to call it (`/<slug>`);
+   - what the publish step said, in one line, e.g. "Published to universe: agent Online Boutique created", or "No universe found";
    - that `/gravity` keeps the KB current, and `/gravity <slug> --check` shows whether it is behind;
    - that the folder is ready to commit, except `.bigbang/notes/` and the cache, which are git-ignored.
 
@@ -194,7 +196,7 @@ Only if `knowledgebase.html` is true: follow `references/html.md` and write `<ro
 
 - **Never invent.** Every fact in the KB comes from a source, a convention or a note in the T0, and carries a citation. Mark inferences as `(inferred)` and record their evidence. If a page or section has no source material, leave it out and add it to `open-questions.md`.
 - **Read-only towards sources.** Never modify, commit to, or push to a source repo, wiki, database or any system you read from.
-- **Live systems are not sources.** bigbang does not read logs, metrics or tickets to build the KB. It may note identifiers that a live system exposes (log index names, dashboard names, alert rules) when they are in the sources or a quick read-only listing shows them, never data. Don't run commands other than those in `$ command` sources, plus read-only helpers: `git clone`, `git rev-parse`, `git log`, listing files and computing hashes.
+- **Live systems are not sources.** bigbang does not read logs, metrics or tickets to build the KB. It may note identifiers that a live system exposes (log index names, dashboard names, alert rules) when they are in the sources or a quick read-only listing shows them, never data. Don't run commands other than those in `$ command` sources, plus read-only helpers: `git clone`, `git rev-parse`, `git log`, listing files and computing hashes. The one exception is the publish step's `npx bigbang-kb announce`.
 - **Schema, not data.** For databases, read structure only. Never read or copy row data.
 - **No secrets in output.** Follow `references/safety.md`. Never print secrets in chat either.
 - **Paths.** Resolve paths in T0 relative to `<root>`. Write paths in the KB and state files with forward slashes, relative to `<root>` or to the source root.
