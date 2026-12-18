@@ -85,5 +85,94 @@ export const agentVersions = sqliteTable("agent_versions", {
   createdAt: text("created_at").notNull(),
 });
 
+export const conversations = sqliteTable("conversations", {
+  id: text("id").primaryKey(),
+  agentId: text("agent_id").notNull(),
+  agentVersionId: text("agent_version_id").notNull(),
+  title: text("title").notNull(),
+  user: text("user"),
+  createdAt: text("created_at").notNull(),
+  updatedAt: text("updated_at").notNull(),
+});
+
+export const messages = sqliteTable("messages", {
+  id: text("id").primaryKey(),
+  conversationId: text("conversation_id").notNull(),
+  position: integer("position").notNull(),
+  role: text("role", { enum: ["user", "assistant"] }).notNull(),
+  contentJson: text("content_json").notNull(),
+  createdAt: text("created_at").notNull(),
+});
+
+export const runs = sqliteTable("runs", {
+  id: text("id").primaryKey(),
+  conversationId: text("conversation_id").notNull(),
+  messageId: text("message_id"),
+  agentVersionId: text("agent_version_id").notNull(),
+  snapshotId: text("snapshot_id").notNull(),
+  provider: text("provider").notNull(),
+  model: text("model").notNull(),
+  status: text("status", { enum: ["running", "ok", "error", "aborted", "limit"] }).notNull(),
+  steps: integer("steps").notNull(),
+  inputTokens: integer("input_tokens"),
+  outputTokens: integer("output_tokens"),
+  cacheReadTokens: integer("cache_read_tokens"),
+  latencyMs: integer("latency_ms"),
+  error: text("error"),
+  createdAt: text("created_at").notNull(),
+});
+
+export const toolCalls = sqliteTable("tool_calls", {
+  id: text("id").primaryKey(),
+  runId: text("run_id").notNull(),
+  tool: text("tool").notNull(),
+  inputJson: text("input_json").notNull(),
+  refsJson: text("refs_json").notNull(),
+  durationMs: integer("duration_ms").notNull(),
+  ok: integer("ok", { mode: "boolean" }).notNull(),
+});
+
+export const evidence = sqliteTable("evidence", {
+  conversationId: text("conversation_id").notNull(),
+  runId: text("run_id").notNull(),
+  kind: text("kind", { enum: ["kb", "src"] }).notNull(),
+  path: text("path").notNull(),
+  sectionSlug: text("section_slug"),
+  sourceId: text("source_id"),
+  revision: text("revision"),
+  lineStart: integer("line_start"),
+  lineEnd: integer("line_end"),
+});
+
+export const citations = sqliteTable("citations", {
+  runId: text("run_id").notNull(),
+  raw: text("raw").notNull(),
+  kind: text("kind", { enum: ["kb", "src"] }).notNull(),
+  verified: integer("verified", { mode: "boolean" }).notNull(),
+  reason: text("reason"),
+});
+
+export const feedback = sqliteTable("feedback", {
+  messageId: text("message_id").primaryKey(),
+  rating: integer("rating").notNull(),
+  comment: text("comment"),
+  createdAt: text("created_at").notNull(),
+});
+
 /** Every Drizzle table, for the schema-vs-migrations test. */
-export const ALL_TABLES = { instance, projects, snapshots, pages, pageSections, agents, agentVersions };
+export const ALL_TABLES = {
+  instance,
+  projects,
+  snapshots,
+  pages,
+  pageSections,
+  agents,
+  agentVersions,
+  conversations,
+  messages,
+  runs,
+  toolCalls,
+  evidence,
+  citations,
+  feedback,
+};

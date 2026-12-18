@@ -63,3 +63,34 @@ export interface ErrorDto {
   error: string;
   details?: string[];
 }
+
+/** What the client learns about each citation, in the "data-citations" part of an answer. */
+export interface CitationDto {
+  raw: string;
+  kind: "kb" | "src";
+  verified: boolean;
+  reason?: "not_retrieved" | "lines_outside" | "wrong_revision" | "unknown_page" | "unknown_source";
+  /** For kb citations: the page and section to open. */
+  page?: { path: string; section: string | null };
+  /** For src citations: where the file is. */
+  source?: { id: string; path: string; lineStart: number | null; lineEnd: number | null };
+}
+
+/** Metadata on every chat message. */
+export interface MessageMetadataDto {
+  conversationId: string;
+  runId?: string;
+  createdAt?: string;
+}
+
+/** The custom data parts of a chat message, by name. */
+// A type, not an interface: the AI SDK needs it to fit Record<string, unknown>.
+export type ChatDataParts = {
+  citations: CitationDto[];
+};
+
+export interface ChatRequestDto {
+  agentId: string;
+  conversationId?: string;
+  question: string;
+}

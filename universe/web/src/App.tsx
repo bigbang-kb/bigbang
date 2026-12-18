@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import type { AgentDetailDto, AgentSummaryDto } from "../../src/shared/api";
+import type { AgentSummaryDto } from "../../src/shared/api";
 import { api } from "./api";
 import { Freshness } from "./components/Freshness";
 import { KnowledgeBase } from "./components/KnowledgeBase";
-import { Markdown } from "./components/Markdown";
-import { resolveSkillLink } from "./links";
+import { Chat } from "./components/Chat";
 import { usePolling } from "./usePolling";
 
 type View = "agent" | "kb";
@@ -154,66 +153,18 @@ function AgentWorkspace({
         </div>
         <nav className="flex shrink-0 gap-1 text-sm" aria-label="Views">
           <Tab active={view === "agent"} onClick={() => onView("agent")}>
-            Agent
+            Chat
           </Tab>
           <Tab active={view === "kb"} onClick={() => onView("kb")}>
             Knowledge base
           </Tab>
         </nav>
       </div>
-      {view === "kb" ? (
-        <KnowledgeBase agentId={agent.id} open={page} onOpenPage={onOpenPage} />
-      ) : (
-        detail.data && <AgentHome detail={detail.data} onOpenPage={onOpenPage} />
-      )}
-    </div>
-  );
-}
-
-function AgentHome({
-  detail,
-  onOpenPage,
-}: {
-  detail: AgentDetailDto;
-  onOpenPage: (path: string, section?: string) => void;
-}) {
-  return (
-    <div className="min-h-0 flex-1 overflow-y-auto px-5 py-8">
-      <div className="mx-auto max-w-3xl space-y-8">
-        <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Chatting with this agent comes in the next release. Meanwhile, browse what it knows in the{" "}
-          <button type="button" className="font-medium underline" onClick={() => onOpenPage("index.md")}>
-            knowledge base
-          </button>
-          .
-        </div>
-        {detail.about && (
-          <section>
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-zinc-400">About {detail.name}</h2>
-            <Markdown
-              text={detail.about}
-              pagePath="index.md"
-              onOpenPage={onOpenPage}
-              resolveLink={(href) => resolveSkillLink(detail.project, href)}
-            />
-          </section>
-        )}
-        {detail.starterQuestions.length > 0 && (
-          <section>
-            <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-zinc-400">Questions it can answer</h2>
-            <ul className="grid gap-2 sm:grid-cols-2">
-              {detail.starterQuestions.map((q) => (
-                <li key={q} className="rounded-lg border border-zinc-200 px-3 py-2 text-sm text-zinc-700">
-                  {q}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-        <p className="text-xs text-zinc-400">
-          Agent version {detail.version} · {detail.model}
-        </p>
+      {/* The chat stays mounted while the knowledge base is open, so the conversation isn't lost. */}
+      <div className={view === "kb" ? "hidden" : "flex min-h-0 flex-1"}>
+        {detail.data && <Chat agent={detail.data} onOpenInKnowledgeBase={onOpenPage} />}
       </div>
+      {view === "kb" && <KnowledgeBase agentId={agent.id} open={page} onOpenPage={onOpenPage} />}
     </div>
   );
 }

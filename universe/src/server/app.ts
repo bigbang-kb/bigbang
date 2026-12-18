@@ -2,6 +2,8 @@
 // way main.ts does, against an in-memory database.
 import { Hono } from "hono";
 import { secureHeaders } from "hono/secure-headers";
+import type { ConversationStore } from "../agents/conversations.js";
+import type { AgentEngine } from "../agents/engine.js";
 import type { AgentManager } from "../agents/manager.js";
 import type { Config } from "../config.js";
 import type { KnowledgeRegistry } from "../knowledge/registry.js";
@@ -9,6 +11,7 @@ import type { KnowledgeStore } from "../knowledge/store.js";
 import type { HealthDto } from "../shared/api.js";
 import { loopbackHostOnly, noCrossSiteWrites } from "./guards.js";
 import { agentRoutes } from "./routes/agents.js";
+import { chatRoutes, conversationRoutes } from "./routes/chat.js";
 import { publicationRoutes } from "./routes/publications.js";
 
 export interface AppDeps {
@@ -17,6 +20,8 @@ export interface AppDeps {
   registry: KnowledgeRegistry;
   knowledge: KnowledgeStore;
   agents: AgentManager;
+  engine: AgentEngine;
+  conversations: ConversationStore;
   /** Logs unexpected errors; defaults to console.error. */
   logError?: (err: unknown) => void;
 }
@@ -36,6 +41,8 @@ export function createApp(deps: AppDeps): Hono {
   });
   app.route("/api/knowledge/publications", publicationRoutes(deps));
   app.route("/api/agents", agentRoutes(deps));
+  app.route("/api/chat", chatRoutes(deps));
+  app.route("/api/conversations", conversationRoutes(deps));
 
   app.notFound((c) => c.json({ error: "not found" }, 404));
   app.onError((err, c) => {

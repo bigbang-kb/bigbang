@@ -14,11 +14,17 @@ interface Props {
   onOpenPage: (path: string, section?: string) => void;
   /** Overrides how links to pages are found, for text that isn't a page. */
   resolveLink?: (href: string) => PageLink;
+  /** Renders a link its own way (e.g. a citation chip); undefined falls back to the default. */
+  renderAnchor?: (href: string, children: ReactNode) => ReactNode | undefined;
+  /** Draw Mermaid diagrams (default true). Off while an answer is still streaming. */
+  diagrams?: boolean;
 }
 
-export function Markdown({ text, pagePath, onOpenPage, resolveLink }: Props) {
+export function Markdown({ text, pagePath, onOpenPage, resolveLink, renderAnchor, diagrams = true }: Props) {
   const components: Components = {
     a({ href, children }) {
+      const custom = href && renderAnchor ? renderAnchor(href, children) : undefined;
+      if (custom !== undefined) return custom;
       const target = href ? (resolveLink ?? ((h) => resolvePageLink(pagePath, h)))(href) : null;
       if (target) {
         return (
@@ -49,14 +55,14 @@ export function Markdown({ text, pagePath, onOpenPage, resolveLink }: Props) {
     },
     code({ className, children }) {
       const language = /language-([\w-]+)/.exec(className ?? "")?.[1];
-      if (language === "mermaid") return <Mermaid code={textOf(children)} />;
+      if (language === "mermaid" && diagrams) return <Mermaid code={textOf(children)} />;
       return <code className={className}>{children}</code>;
     },
     // A diagram is drawn on the page, not inside a code block.
     pre({ node, children }) {
       const first = node?.children[0];
       const classes = first?.type === "element" && first.tagName === "code" ? first.properties.className : undefined;
-      if (Array.isArray(classes) && classes.includes("language-mermaid")) return <>{children}</>;
+      if (diagrams && Array.isArray(classes) && classes.includes("language-mermaid")) return <>{children}</>;
       return <pre>{children}</pre>;
     },
   };

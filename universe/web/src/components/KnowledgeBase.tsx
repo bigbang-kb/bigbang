@@ -59,16 +59,19 @@ function PageList({ pages, current, onOpenPage }: { pages: PageInfoDto[]; curren
   );
 }
 
-function PageView({
+export function PageView({
   agentId,
   path,
   section,
   onOpenPage,
+  compact = false,
 }: {
   agentId: string;
   path: string;
   section: string | undefined;
   onOpenPage: Props["onOpenPage"];
+  /** Narrower padding, for the side panel. */
+  compact?: boolean;
 }) {
   const page = usePolling(`page:${agentId}:${path}`, (signal) => api.page(agentId, path, signal), 60_000);
   const scroller = useRef<HTMLDivElement>(null);
@@ -85,7 +88,7 @@ function PageView({
   }, [page.data, path, section, lastScrolled]);
 
   return (
-    <div ref={scroller} className="min-w-0 flex-1 overflow-y-auto px-10 py-8">
+    <div ref={scroller} className={`min-w-0 flex-1 overflow-y-auto ${compact ? "px-6 py-5" : "px-10 py-8"}`}>
       {page.error && <p className="text-red-700">This page isn't in the knowledge base.</p>}
       {page.data && (
         <article className="mx-auto max-w-3xl">

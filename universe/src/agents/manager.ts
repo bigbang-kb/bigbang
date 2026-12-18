@@ -123,6 +123,33 @@ export class AgentManager {
     return row ? toAgent(row) : null;
   }
 
+  /** One version of an agent, e.g. the one a conversation is pinned to. */
+  version(versionId: string): AgentVersion | null {
+    const r = this.sqlite.prepare("SELECT * FROM agent_versions WHERE id = ?").get(versionId) as
+      | {
+          id: string;
+          version: number;
+          template_version: number;
+          model: string;
+          effort: string;
+          permissions_json: string;
+          persona_hint: string | null;
+          created_at: string;
+        }
+      | undefined;
+    if (!r) return null;
+    return {
+      id: r.id,
+      version: r.version,
+      templateVersion: r.template_version,
+      model: r.model,
+      effort: r.effort,
+      permissions: JSON.parse(r.permissions_json) as AgentPermissions,
+      personaHint: r.persona_hint,
+      createdAt: r.created_at,
+    };
+  }
+
   forProject(slug: string): Agent | null {
     const row = this.sqlite.prepare(`${AGENT_SELECT} WHERE a.project_slug = ?`).get(slug) as AgentRow | undefined;
     return row ? toAgent(row) : null;

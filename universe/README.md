@@ -2,7 +2,7 @@
 
 A web app where anyone in a company picks a project's agent from a dropdown and asks it about that project. Each agent answers from the knowledge base [bigbang](../README.md) built for the project.
 
-> **Status: early.** Universe receives what bigbang publishes, creates an agent for every project, and shows each agent's knowledge base. Chat with the agents comes next.
+> **Status: early.** Universe receives what bigbang publishes, creates an agent for every project, and lets you chat with it. Answers cite the pages the agent read. Reading source code, conversation history and a Docker image come next.
 
 ## How it works
 
@@ -25,6 +25,14 @@ The agent gets a new version when universe's template or settings change, or whe
 
 The bundle's format is [`src/schema/publication.v1.json`](src/schema/publication.v1.json).
 
+## Answers and citations
+
+An agent answers by searching and reading its project's knowledge base, then cites what it used. Each citation is checked against what the agent actually read in the conversation:
+- **green** means it read that page (or section, or those source lines) before citing it; click a page citation to open the page beside the chat;
+- **grey, struck through** means it didn't, for example a real page it never opened. Treat those statements with care.
+
+A conversation keeps the agent version it started with, and each answer uses the knowledge that was current when it started, even if bigbang publishes an update meanwhile.
+
 ## Run it on your machine
 
 Node 22 or later.
@@ -33,8 +41,12 @@ Node 22 or later.
 cd universe
 npm install
 npm run build
-npm start              # http://127.0.0.1:4100
+ANTHROPIC_API_KEY=... npm start     # http://127.0.0.1:4100
 ```
+
+In Windows PowerShell, set the key on its own line first: `$env:ANTHROPIC_API_KEY = "..."`, then `npm start`.
+
+Set the API key for the model provider you use (see [Models](#models)). Without one, universe still runs and shows the knowledge bases; chat answers with an error that says what's missing.
 
 For development, `npm run dev` starts the server and the Vite dev server (http://127.0.0.1:5173) together.
 
@@ -53,8 +65,25 @@ All settings are environment variables.
 | `UNIVERSE_DATA_DIR` | `./data` | Where the database is kept. |
 | `UNIVERSE_MODEL` | `anthropic:claude-opus-5-5` | The model every agent uses, as `provider:model`. |
 | `UNIVERSE_EFFORT` | `medium` | How hard agents think: `low` to `max`. |
-| `UNIVERSE_READ_SOURCES` | `true` | Whether agents may read the projects' source code. |
+| `UNIVERSE_MAX_STEPS` | `12` | The most tool calls and replies in one answer. |
+| `UNIVERSE_REQUEST_TIMEOUT_MS` | `120000` | How long one answer may take. |
+| `UNIVERSE_READ_SOURCES` | `true` | Whether agents may read the projects' source code (not used yet). |
 | `UNIVERSE_ALLOW_ANY_HUB` | `false` | Accept projects from more than one hub. |
+
+## Models
+
+All agents use `UNIVERSE_MODEL`, written `provider:model`.
+
+| Provider | Example | Credentials |
+|---|---|---|
+| `anthropic` (default) | `anthropic:claude-opus-5-5` | `ANTHROPIC_API_KEY` |
+| `openai` | `openai:<model>` | `OPENAI_API_KEY` |
+| `openai-compatible` (Ollama, vLLM, ...) | `openai-compatible:<model>` | `UNIVERSE_OPENAI_COMPATIBLE_URL` (e.g. `http://127.0.0.1:11434/v1` for Ollama), and `UNIVERSE_OPENAI_COMPATIBLE_API_KEY` if the server needs one |
+| `bedrock`, `google`, `azure` | | Not tested yet. Install `@ai-sdk/amazon-bedrock`, `@ai-sdk/google` or `@ai-sdk/azure`, and set that provider's usual variables. |
+
+Agents rely on tool calling. Small local models may call tools poorly, which shows as answers without verified citations.
+
+Changing the model gives every agent a new version. Conversations already started keep their model.
 
 ## Deployment modes
 
@@ -75,8 +104,8 @@ npm run typecheck    # server and web app
 
 The code is in `src/`:
 - `knowledge/`: publications, the registry of snapshots, and `KnowledgeStore`, the one way agents and the UI read knowledge.
-- `agents/`: the agent manager and the agent template.
+- `agents/`: the agent manager, the template, the tools, the engine that runs an answer, and citation checking.
 - `db/`: SQLite tables and migrations.
 - `server/`: the HTTP API.
 
-The web app is in `web/`. Tests in `test/` build their publications with bigbang's own `bin/announce.js`, so the CLI and universe can't drift apart.
+The web app is in `web/`. Tests in `test/` build their publications with bigbang's own `bin/announce.js`, so the CLI and universe can't drift apart. Chat tests use a stand-in model that plays back a script (`test/scripted-model.ts`), so they need no API key and cost nothing.
