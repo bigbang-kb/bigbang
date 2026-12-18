@@ -19,6 +19,8 @@ import {
   streamText,
   type UIMessage,
 } from "ai";
+import { sourceFileUrl } from "../knowledge/source-urls.js";
+import { sourcesOf, type SourceReader } from "../knowledge/sources.js";
 import type { ProjectKnowledge, KnowledgeStore } from "../knowledge/store.js";
 import type { ChatDataParts, CitationDto, MessageMetadataDto } from "../shared/api.js";
 import { parseCitations, verifyCitation, type SnapshotFacts } from "./citations.js";
@@ -71,6 +73,8 @@ export class AgentEngine {
       conversations: ConversationStore;
       resolveModel: ModelResolver;
       limits: EngineLimits;
+      /** Null when agents may not read source code. */
+      sources?: SourceReader | null;
       logError?: (err: unknown) => void;
     },
   ) {}
@@ -130,6 +134,8 @@ export class AgentEngine {
 
     const facts = snapshotFacts(kb);
     const evidence = new EvidenceRecord(conversations.evidence(conversationId));
+    const readsSources = canReadSources(version, this.deps.sources ?? null);
+    const sourceRefs = new Map(sourcesOf(kb.context()).map((s) => [s.id, s]));
     const tools = createTools({
       kb,
       sourceRevisions: facts.sources,
@@ -140,6 +146,9 @@ export class AgentEngine {
         },
         call: (entry) => conversations.addToolCall(runId, entry),
       },
+      ...(readsSources
+        ? { readSource: (id: string, request: { path: string; startLine?: number; endLine?: number }) => this.deps.sources!.read(sourceRefs.get(id)!, request) }
+        : {}),
     });
 
     const timeout = AbortSignal.timeout(limits.requestTimeoutMs);
@@ -148,7 +157,7 @@ export class AgentEngine {
 
     const result = streamText({
       model: resolved.model,
-      system: systemPrompt(agent, version, kb),
+      system: systemPrompt(agent, version, kb, readsSources),
       messages: await convertToModelMessages([...history, userMessage]),
       tools,
       stopWhen: isStepCount(limits.maxSteps),
@@ -195,7 +204,10 @@ export class AgentEngine {
           const steps = await result.steps;
           const usage = await result.totalUsage;
           const answer = steps.map((s) => s.text).join("\n\n");
-          const checked = checkCitations(answer, evidence, facts);
+          const checked = checkCitations(answer, evidence, facts, (id, path, lines) => {
+            const s = sourceRefs.get(id);
+            return s ? sourceFileUrl(s.from, s.revision, path, lines) : null;
+          });
           conversations.addCitations(
             runId,
             checked.map((c) => ({ raw: c.raw, kind: c.kind, verified: c.verified, reason: c.reason ?? null })),
@@ -250,7 +262,16 @@ function effortOf(version: AgentVersion): "low" | "medium" | "high" | "xhigh" | 
   return e === "low" || e === "high" || e === "xhigh" || e === "max" ? e : "medium";
 }
 
-function systemPrompt(agent: Agent, version: AgentVersion, kb: ProjectKnowledge): string {
+/**
+ * Whether this agent version reads source code: its permissions allow it,
+ * universe has a source reader, and its template (v3 on) offers the tool.
+ * Older versions keep behaving as they did.
+ */
+function canReadSources(version: AgentVersion, sources: SourceReader | null): boolean {
+  return sources !== null && version.permissions.readSources && version.templateVersion >= 3;
+}
+
+function systemPrompt(agent: Agent, version: AgentVersion, kb: ProjectKnowledge, readsSources: boolean): string {
   const ctx = kb.context();
   return renderSystemPrompt({
     name: ctx.name,
@@ -259,7 +280,7 @@ function systemPrompt(agent: Agent, version: AgentVersion, kb: ProjectKnowledge)
     generated: ctx.freshness.generated,
     sources: ctx.freshness.sources.map((s) => ({ id: s.id, revision: s.revision })),
     pages: kb.listPages().map((p) => ({ path: p.path, title: p.title, summary: p.summary })),
-    canReadSources: false, // read_source arrives in milestone 4
+    canReadSources: readsSources,
   });
 }
 
@@ -276,7 +297,12 @@ function snapshotFacts(kb: ProjectKnowledge): SnapshotFacts {
 }
 
 /** Each distinct citation in the answer, checked against the evidence. */
-export function checkCitations(answer: string, evidence: EvidenceRecord, facts: SnapshotFacts): CitationResult[] {
+export function checkCitations(
+  answer: string,
+  evidence: EvidenceRecord,
+  facts: SnapshotFacts,
+  urlFor: (sourceId: string, path: string, lines: { start: number | null; end: number | null }) => string | null = () => null,
+): CitationResult[] {
   const seen = new Set<string>();
   const results: CitationResult[] = [];
   for (const c of parseCitations(answer, new Set(facts.sources.keys()))) {
@@ -290,7 +316,15 @@ export function checkCitations(answer: string, evidence: EvidenceRecord, facts: 
       ...(v.verified ? {} : { reason: v.reason }),
       ...(c.kind === "kb"
         ? { page: { path: c.path, section: c.section } }
-        : { source: { id: c.sourceId, path: c.path, lineStart: c.lineStart, lineEnd: c.lineEnd } }),
+        : {
+            source: {
+              id: c.sourceId,
+              path: c.path,
+              lineStart: c.lineStart,
+              lineEnd: c.lineEnd,
+              url: urlFor(c.sourceId, c.path, { start: c.lineStart, end: c.lineEnd }),
+            },
+          }),
     });
   }
   return results;

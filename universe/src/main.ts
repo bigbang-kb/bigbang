@@ -25,7 +25,8 @@ function main(): void {
   for (const warning of configWarnings(config)) console.warn(`universe: warning: ${warning}`);
 
   const { version } = JSON.parse(readFileSync(path.join(packageRoot, "package.json"), "utf8")) as { version: string };
-  const universe = createUniverse(config, { version });
+  const universe = createUniverse(config, { version, prefetchSources: true });
+  universe.prefetchSources();
 
   // The built web app, when there is one (npm run build). In development Vite serves it.
   const webRoot = path.join(packageRoot, "dist", "web");

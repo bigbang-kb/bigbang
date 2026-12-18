@@ -23,6 +23,8 @@ export interface SourceFreshness {
   id: string;
   revision: string | null;
   from: string | null;
+  /** How bigbang read it: git, local-git, url, ... (state.json). */
+  kind: string | null;
 }
 
 export interface Freshness {
@@ -153,6 +155,7 @@ class SqliteProjectKnowledge implements ProjectKnowledge {
     const manifest = JSON.parse(row.manifest_json) as Manifest;
     const state = JSON.parse(row.state_json) as State;
     const context = JSON.parse(row.context_json) as SkillContext;
+    const hints = readT0Hints(row.t0_yaml);
 
     this.cachedContext = {
       slug: this.slug,
@@ -160,7 +163,7 @@ class SqliteProjectKnowledge implements ProjectKnowledge {
       description: row.description || (typeof manifest.project.description === "string" ? manifest.project.description : ""),
       about: context.about,
       starterQuestions: context.good_questions,
-      hints: readT0Hints(row.t0_yaml),
+      hints,
       freshness: {
         generated: row.manifest_generated,
         hubCommit: row.hub_commit,
@@ -169,7 +172,9 @@ class SqliteProjectKnowledge implements ProjectKnowledge {
           .map(([id, s]) => ({
             id,
             revision: typeof s.revision === "string" ? s.revision : null,
-            from: typeof s.from === "string" ? s.from : null,
+            // state.json records `from` for collection repos; T0 has it for the others.
+            from: typeof s.from === "string" ? s.from : (hints.sources[id]?.from ?? null),
+            kind: typeof s.kind === "string" ? s.kind : null,
           }))
           .sort((a, b) => a.id.localeCompare(b.id)),
       },

@@ -73,7 +73,7 @@ export interface CitationDto {
   /** For kb citations: the page and section to open. */
   page?: { path: string; section: string | null };
   /** For src citations: where the file is. */
-  source?: { id: string; path: string; lineStart: number | null; lineEnd: number | null };
+  source?: { id: string; path: string; lineStart: number | null; lineEnd: number | null; url?: string | null };
 }
 
 /** Metadata on every chat message. */

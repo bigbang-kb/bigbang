@@ -35,6 +35,7 @@ const EnvSchema = z.object({
   UNIVERSE_TOOL_TIMEOUT_MS: z.coerce.number().int().min(100).default(15_000),
   UNIVERSE_READ_SOURCES: bool.default(true),
   UNIVERSE_GIT_ALLOWED_HOSTS: list.optional(),
+  UNIVERSE_GIT_HOME: z.string().min(1).optional(),
   UNIVERSE_LOGGING: bool.default(true),
   UNIVERSE_DATA_DIR: z.string().default("./data"),
   UNIVERSE_ALLOW_ANY_HUB: bool.default(false),
@@ -55,6 +56,8 @@ export interface Config {
   toolTimeoutMs: number;
   readSources: boolean;
   gitAllowedHosts: string[] | null;
+  /** HOME for git: a mounted folder with credentials for private repos. */
+  gitHome: string | null;
   logging: boolean;
   dataDir: string;
   allowAnyHub: boolean;
@@ -93,6 +96,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     toolTimeoutMs: e.UNIVERSE_TOOL_TIMEOUT_MS,
     readSources: e.UNIVERSE_READ_SOURCES,
     gitAllowedHosts: e.UNIVERSE_GIT_ALLOWED_HOSTS ?? null,
+    gitHome: e.UNIVERSE_GIT_HOME ? path.resolve(e.UNIVERSE_GIT_HOME) : null,
     logging: e.UNIVERSE_LOGGING,
     dataDir: path.resolve(e.UNIVERSE_DATA_DIR),
     allowAnyHub: e.UNIVERSE_ALLOW_ANY_HUB,

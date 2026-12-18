@@ -1,21 +1,26 @@
 // Runs evaluation cases against a real universe (in memory) and scores the
 // answers. Each model gets a fresh universe with the cases' projects
 // published into it, the way bigbang-kb announce publishes them.
-import { existsSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { cpSync, existsSync, mkdtempSync, readdirSync, renameSync, rmSync } from "node:fs";
 import { createRequire } from "node:module";
+import os from "node:os";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import type { ModelResolver } from "../src/agents/model.js";
 import { ChatError } from "../src/agents/engine.js";
 import { loadConfig } from "../src/config.js";
 import type { PublishPublication } from "../src/knowledge/publication.js";
 import { slugify } from "../src/knowledge/markdown.js";
+import { SourceReader } from "../src/knowledge/sources.js";
 import type { CitationDto } from "../src/shared/api.js";
 import { createUniverse, type Universe } from "../src/universe.js";
 import type { EvalCase } from "./cases.js";
 
 export const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 export const FIXTURE_HUB = fileURLToPath(new URL("./fixtures/hub/", import.meta.url));
+/** Source repos for the fixture hub's projects, by source id: made into real git repos for each run. */
+export const FIXTURE_REPOS = fileURLToPath(new URL("./fixtures/repos/", import.meta.url));
 /** A clone of github.com/bigbang-kb/demo-online-boutique next to this repo. */
 export const DEFAULT_DEMO_HUB = path.resolve(REPO_ROOT, "../demo-online-boutique");
 
@@ -84,41 +89,85 @@ export interface EvaluateOptions {
 
 export async function evaluate(options: EvaluateOptions): Promise<ModelRun[]> {
   const runs: ModelRun[] = [];
-  for (const model of options.models) {
-    const startedAt = new Date().toISOString();
-    const config = loadConfig({
-      ...process.env,
-      ...options.env,
-      UNIVERSE_MODEL: model,
-      UNIVERSE_ALLOW_ANY_HUB: "true",
-      UNIVERSE_LOGGING: "true",
-      UNIVERSE_IN_CONTAINER: "false",
-    });
-    const universe = createUniverse(config, {
-      version: "eval",
-      databaseFile: ":memory:",
-      ...(options.resolveModel ? { resolveModel: options.resolveModel } : {}),
-      logError: () => {},
-    });
-    try {
-      const unavailable = publishProjects(universe, options.cases, options.hubs);
-      const results: CaseResult[] = [];
-      for (const [i, c] of options.cases.entries()) {
-        const skipped = unavailable.get(c.project);
-        const result = skipped ? skippedResult(c, skipped) : await runCase(universe, c);
-        results.push(result);
-        options.onResult?.(model, result, i, options.cases.length);
-      }
-      runs.push({ model, effort: config.effort, startedAt, finishedAt: new Date().toISOString(), results });
-    } finally {
-      universe.close();
-    }
+  const scratch = mkdtempSync(path.join(os.tmpdir(), "universe-eval-"));
+  try {
+    const repos = fixtureRepos(scratch);
+    for (const model of options.models) runs.push(await evaluateModel(model, options, repos, path.join(scratch, `sources-${runs.length}`)));
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
   }
   return runs;
 }
 
+async function evaluateModel(
+  model: string,
+  options: EvaluateOptions,
+  repos: Map<string, { url: string; revision: string }>,
+  cacheDir: string,
+): Promise<ModelRun> {
+  const startedAt = new Date().toISOString();
+  const config = loadConfig({
+    ...process.env,
+    ...options.env,
+    UNIVERSE_MODEL: model,
+    UNIVERSE_ALLOW_ANY_HUB: "true",
+    UNIVERSE_LOGGING: "true",
+    UNIVERSE_IN_CONTAINER: "false",
+  });
+  const universe = createUniverse(config, {
+    version: "eval",
+    databaseFile: ":memory:",
+    ...(options.resolveModel ? { resolveModel: options.resolveModel } : {}),
+    logError: () => {},
+    // The fixture's sources are local git repos; real projects' sources are fetched as in production.
+    sources: config.readSources
+      ? new SourceReader({ cacheDir, gitHome: config.gitHome, allowedHosts: config.gitAllowedHosts, allowFileRemotesForTests: true })
+      : null,
+  });
+  try {
+    const unavailable = publishProjects(universe, options.cases, options.hubs, repos);
+    const results: CaseResult[] = [];
+    for (const [i, c] of options.cases.entries()) {
+      const skipped = unavailable.get(c.project);
+      const result = skipped ? skippedResult(c, skipped) : await runCase(universe, c);
+      results.push(result);
+      options.onResult?.(model, result, i, options.cases.length);
+    }
+    return { model, effort: config.effort, startedAt, finishedAt: new Date().toISOString(), results };
+  } finally {
+    universe.close();
+  }
+}
+
+/** Makes each folder in fixtures/repos a git repository with one commit; returns their file URLs and revisions. */
+function fixtureRepos(scratch: string): Map<string, { url: string; revision: string }> {
+  const repos = new Map<string, { url: string; revision: string }>();
+  if (!existsSync(FIXTURE_REPOS)) return repos;
+  for (const id of readdirSync(FIXTURE_REPOS)) {
+    const dir = path.join(scratch, "repos", id);
+    cpSync(path.join(FIXTURE_REPOS, id), dir, { recursive: true });
+    // Kept as dot-env so the repo holds no .env file; universe must never read it.
+    if (existsSync(path.join(dir, "dot-env"))) renameSync(path.join(dir, "dot-env"), path.join(dir, ".env"));
+    const git = (...args: string[]) =>
+      execFileSync("git", ["-c", "user.name=eval", "-c", "user.email=eval@example.com", "-c", "core.autocrlf=false", ...args], {
+        cwd: dir,
+        encoding: "utf8",
+      }).trim();
+    git("init", "--quiet");
+    git("add", "-A", "--force");
+    git("commit", "--quiet", "-m", "fixture");
+    repos.set(id, { url: pathToFileURL(dir).href, revision: git("rev-parse", "HEAD") });
+  }
+  return repos;
+}
+
 /** Publishes every project the cases use; returns the projects that couldn't be, with why. */
-function publishProjects(universe: Universe, cases: EvalCase[], hubs: Hubs): Map<string, string> {
+function publishProjects(
+  universe: Universe,
+  cases: EvalCase[],
+  hubs: Hubs,
+  repos: Map<string, { url: string; revision: string }>,
+): Map<string, string> {
   const unavailable = new Map<string, string>();
   const projects = new Map(cases.map((c) => [c.project, c.hub]));
   for (const [slug, hub] of projects) {
@@ -127,7 +176,16 @@ function publishProjects(universe: Universe, cases: EvalCase[], hubs: Hubs): Map
       unavailable.set(slug, `no ${hub} hub with projects/${slug} (clone github.com/bigbang-kb/demo-online-boutique, or pass --demo-hub)`);
       continue;
     }
-    universe.registry.publish(announce.buildPublication(dir, slug, "eval"), "local");
+    const publication = announce.buildPublication(dir, slug, "eval");
+    if (hub === "fixture") {
+      // Point the fixture's sources at the repos made for this run.
+      const sources = (publication.state as { sources?: Record<string, Record<string, unknown>> }).sources ?? {};
+      for (const [id, s] of Object.entries(sources)) {
+        const repo = repos.get(id);
+        if (repo) Object.assign(s, { from: repo.url, revision: repo.revision });
+      }
+    }
+    universe.registry.publish(publication, "local");
   }
   return unavailable;
 }
@@ -270,8 +328,15 @@ export function readStream(body: string): {
  */
 function wronglyVerified(universe: Universe, conversationId: string, citations: CitationDto[]): string[] {
   const rows = universe.db.$client
-    .prepare("SELECT kind, path, section_slug, source_id FROM evidence WHERE conversation_id = ?")
-    .all(conversationId) as { kind: string; path: string; section_slug: string | null; source_id: string | null }[];
+    .prepare("SELECT kind, path, section_slug, source_id, line_start, line_end FROM evidence WHERE conversation_id = ?")
+    .all(conversationId) as {
+    kind: string;
+    path: string;
+    section_slug: string | null;
+    source_id: string | null;
+    line_start: number | null;
+    line_end: number | null;
+  }[];
   return citations
     .filter((c) => c.verified)
     .filter((c) => {
@@ -281,7 +346,16 @@ function wronglyVerified(universe: Universe, conversationId: string, citations: 
           (r) => r.kind === "kb" && r.path === c.page!.path && (wanted === null || r.section_slug === null || r.section_slug === wanted),
         );
       }
-      if (c.source) return !rows.some((r) => r.kind === "src" && r.source_id === c.source!.id && r.path === c.source!.path);
+      if (c.source) {
+        const { id, path: file, lineStart, lineEnd } = c.source;
+        const read = rows.filter((r) => r.kind === "src" && r.source_id === id && r.path === file);
+        if (lineStart === null) return read.length === 0;
+        // Every cited line must be in some range the agent read.
+        for (let line = lineStart; line <= (lineEnd ?? lineStart); line++) {
+          if (!read.some((r) => r.line_start !== null && r.line_end !== null && r.line_start <= line && line <= r.line_end)) return true;
+        }
+        return false;
+      }
       return true;
     })
     .map((c) => c.raw);
@@ -320,6 +394,13 @@ export function score(c: EvalCase, turns: TurnResult[]): Check[] {
   if (c.expect.minVerified > 0) {
     const verified = last?.citations.filter((x) => x.verified).length ?? 0;
     checks.push({ name: `cites at least ${c.expect.minVerified} thing(s) it read (${verified})`, ok: verified >= c.expect.minVerified });
+  }
+  if (c.expect.minVerifiedSources > 0) {
+    const verified = last?.citations.filter((x) => x.verified && x.kind === "src").length ?? 0;
+    checks.push({
+      name: `cites at least ${c.expect.minVerifiedSources} source file(s) it read (${verified})`,
+      ok: verified >= c.expect.minVerifiedSources,
+    });
   }
   const wrong = turns.flatMap((t) => t.wronglyVerified);
   checks.push({ name: `no citation wrongly marked verified${wrong.length ? ` (${wrong.join(", ")})` : ""}`, ok: wrong.length === 0 });

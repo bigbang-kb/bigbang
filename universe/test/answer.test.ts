@@ -44,6 +44,10 @@ describe("toolActivity", () => {
   it("says what each tool did", () => {
     expect(toolActivity("search_kb", { query: "card" })).toBe("Searched the knowledge base for “card”");
     expect(toolActivity("read_page", { path: "a.md", section: "b" })).toBe("Read a.md › b");
+    expect(toolActivity("read_source", { source: "shop", path: "src/pay.js", startLine: 61, endLine: 85 })).toBe(
+      "Read the code in shop: src/pay.js, lines 61–85",
+    );
+    expect(toolActivity("read_source", { source: "shop", path: "src/pay.js" })).toBe("Read the code in shop: src/pay.js");
     expect(toolActivity("list_pages", {})).toBe("Listed the pages");
     expect(toolActivity("search_kb", undefined)).toBe("Searching the knowledge base");
   });

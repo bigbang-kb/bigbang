@@ -11,7 +11,7 @@
 //
 // The prompt must be byte-stable for one agent version and snapshot (no
 // current time, user or ids), so providers can cache it.
-export const TEMPLATE_VERSION = 2;
+export const TEMPLATE_VERSION = 3;
 
 export interface TemplateInput {
   name: string;
@@ -49,7 +49,9 @@ export function renderSystemPrompt(input: TemplateInput): string {
     "- `read_page`: read a page, or one section of it. Read before you answer; summaries and search snippets aren't enough to cite.",
   ];
   if (input.canReadSources) {
-    tools.push("- `read_source`: read lines of a source file at the revision the knowledge base was built from, to confirm a specific detail.");
+    tools.push(
+      "- `read_source`: read lines of a source file at the revision the knowledge base was built from, to confirm a specific detail or see code a page cites. Cite the lines you read.",
+    );
   }
   parts.push(
     `## How to work\n\n${tools.join("\n")}\n\n` +

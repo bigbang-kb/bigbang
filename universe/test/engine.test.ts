@@ -208,7 +208,16 @@ describe("POST /api/chat", () => {
     expect(prompt).toContain("You are the Sample expert");
     expect(prompt).toContain("The bookshop expert");
     expect(prompt).toContain("components/orders-service.md");
+    expect(model.doStreamCalls[0]!.tools?.map((t) => t.name)).toEqual(["list_pages", "search_kb", "read_page", "read_source"]);
+    expect(prompt).toContain("`read_source`");
+    expect(prompt).toContain("Code beats the knowledge base");
+  });
+
+  it("offers no read_source when agents may not read source code", async () => {
+    const { model } = setup([{ text: "Hi." }], { UNIVERSE_READ_SOURCES: "false" });
+    await readChunks(await ask({ question: "Hi?" }));
     expect(model.doStreamCalls[0]!.tools?.map((t) => t.name)).toEqual(["list_pages", "search_kb", "read_page"]);
+    expect(JSON.stringify(model.doStreamCalls[0]!.prompt)).not.toContain("`read_source`");
   });
 });
 

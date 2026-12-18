@@ -39,11 +39,26 @@ export function CitationChip({ citation, onOpenPage }: Props) {
       </button>
     );
   }
+  const source = citation.source;
+  const read = `Verified: the agent read ${source ? `${source.id}: ${source.path}` : citation.raw} at the revision the knowledge base describes.`;
+  // Only http(s) links from universe's own URL builder; opened without access to this page.
+  if (source?.url && /^https?:\/\//.test(source.url)) {
+    return (
+      <a
+        href={source.url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`${base} border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100`}
+        title={`${read} Opens the code on its git host.`}
+      >
+        <span aria-hidden>✓</span>
+        {label}
+        <span aria-hidden className="text-emerald-600">↗</span>
+      </a>
+    );
+  }
   return (
-    <span
-      className={`${base} border-emerald-200 bg-emerald-50 text-emerald-800`}
-      title={`Verified: the agent read ${citation.source?.path ?? citation.raw}.`}
-    >
+    <span className={`${base} border-emerald-200 bg-emerald-50 text-emerald-800`} title={read}>
       <span aria-hidden>✓</span>
       {label}
     </span>

@@ -75,8 +75,13 @@ export function toolActivity(tool: string, input: unknown): string {
     }
     case "list_pages":
       return typeof i.kind === "string" && i.kind ? `Listed the ${i.kind} pages` : "Listed the pages";
-    case "read_source":
-      return typeof i.path === "string" ? `Read source ${i.path}` : "Reading source code";
+    case "read_source": {
+      if (typeof i.path !== "string") return "Reading source code";
+      const where = typeof i.source === "string" ? `${i.source}: ${i.path}` : i.path;
+      const from = typeof i.startLine === "number" ? i.startLine : null;
+      const to = typeof i.endLine === "number" ? i.endLine : null;
+      return `Read the code in ${where}${from ? `, lines ${from}–${to ?? "…"}` : ""}`;
+    }
     default:
       return `Used ${tool}`;
   }

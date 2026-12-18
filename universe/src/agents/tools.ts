@@ -3,6 +3,7 @@
 // they return is added to the conversation's evidence record.
 import { tool } from "ai";
 import { z } from "zod";
+import { MAX_LINES, type SourceReadResult } from "../knowledge/sources.js";
 import type { ProjectKnowledge } from "../knowledge/store.js";
 import { sourceCitationsInPage, type Evidence } from "./evidence.js";
 
@@ -20,9 +21,14 @@ export interface ToolContext {
   /** Source id → revision of the snapshot, for citations inside pages. */
   sourceRevisions: ReadonlyMap<string, string | null>;
   recorder: ToolRecorder;
+  /**
+   * Reads a source file at the snapshot's revision. Absent when the agent may
+   * not read source code: read_source is then not offered at all.
+   */
+  readSource?: (sourceId: string, request: { path: string; startLine?: number; endLine?: number }) => Promise<SourceReadResult>;
 }
 
-export function createTools({ kb, sourceRevisions, recorder }: ToolContext) {
+export function createTools({ kb, sourceRevisions, recorder, readSource }: ToolContext) {
   /** Runs a tool body, logs the call, and turns an exception into a result the model can read. */
   function run<I, O>(name: string, input: I, body: () => { output: O; refs: string[] }): O | { error: string } {
     const started = performance.now();
@@ -36,7 +42,20 @@ export function createTools({ kb, sourceRevisions, recorder }: ToolContext) {
     }
   }
 
-  return {
+  /** The async counterpart of run(), for tools that wait on I/O. */
+  async function runAsync<I, O>(name: string, input: I, body: () => Promise<{ output: O; refs: string[] }>): Promise<O | { error: string }> {
+    const started = performance.now();
+    try {
+      const { output, refs } = await body();
+      recorder.call({ tool: name, input, refs, durationMs: Math.round(performance.now() - started), ok: true });
+      return output;
+    } catch {
+      recorder.call({ tool: name, input, refs: [], durationMs: Math.round(performance.now() - started), ok: false });
+      return { error: `${name} failed. Try again differently, or answer from what you have.` };
+    }
+  }
+
+  const knowledgeTools = {
     list_pages: tool({
       description:
         "List the knowledge base's pages: path, title, one-line summary and kind. " +
@@ -112,6 +131,54 @@ export function createTools({ kb, sourceRevisions, recorder }: ToolContext) {
               sections: page.sections.filter((s) => s.heading).map((s) => s.slug),
             },
             refs: [`kb:${page.path}${page.section ? `#${page.section}` : ""}`],
+          };
+        }),
+    }),
+  };
+  if (!readSource) return knowledgeTools;
+
+  const sourceIds = [...sourceRevisions.keys()];
+  return {
+    ...knowledgeTools,
+    read_source: tool({
+      description:
+        "Read lines of a source file at the exact revision the knowledge base was built from, to confirm a detail " +
+        `or see code a page cites. Returns up to ${MAX_LINES} numbered lines. Sources: ${sourceIds.join(", ") || "none"}. ` +
+        "Some sources can't be read (for example local folders); then answer from the knowledge base.",
+      inputSchema: z.object({
+        source: z.string().min(1).max(200).describe("The source id, as in the knowledge base's citations."),
+        path: z.string().min(1).max(1024).describe("The file's path inside the source, e.g. src/paymentservice/charge.js."),
+        startLine: z.number().int().min(1).optional().describe("First line to read (default 1)."),
+        endLine: z.number().int().min(1).optional().describe(`Last line to read (at most ${MAX_LINES} lines from startLine).`),
+      }),
+      execute: async (input) =>
+        runAsync<typeof input, Record<string, unknown>>("read_source", input, async () => {
+          if (!sourceRevisions.has(input.source)) {
+            return { output: { unavailable: `There's no source "${input.source}". The sources are: ${sourceIds.join(", ")}.` }, refs: [] };
+          }
+          const result = await readSource(input.source, {
+            path: input.path,
+            ...(input.startLine ? { startLine: input.startLine } : {}),
+            ...(input.endLine ? { endLine: input.endLine } : {}),
+          });
+          if (!result.ok) return { output: { unavailable: result.reason }, refs: [] };
+          const f = result.file;
+          recorder.evidence([
+            { kind: "src", sourceId: f.sourceId, path: f.path, revision: f.revision, lineStart: f.startLine, lineEnd: f.endLine },
+          ]);
+          return {
+            output: {
+              source: f.sourceId,
+              path: f.path,
+              revision: f.revision,
+              startLine: f.startLine,
+              endLine: f.endLine,
+              totalLines: f.totalLines,
+              text: f.text,
+              ...(f.endLine < f.totalLines ? { note: `The file has ${f.totalLines} lines; ask for another range for more.` } : {}),
+              cite: `[src:${f.sourceId}:${f.path}#L${f.startLine}-L${f.endLine}]`,
+            },
+            refs: [`src:${f.sourceId}:${f.path}#L${f.startLine}-L${f.endLine}`],
           };
         }),
     }),

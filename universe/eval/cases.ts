@@ -32,6 +32,8 @@ const Expect = z
     none: z.array(Pattern).default([]),
     /** The answer must cite at least this many things the agent actually read. */
     minVerified: z.number().int().min(0).default(0),
+    /** ... of which at least this many are source code it read (read_source). */
+    minVerifiedSources: z.number().int().min(0).default(0),
     /** The answer must say the knowledge base doesn't answer this. */
     unknown: z.boolean().default(false),
   })
