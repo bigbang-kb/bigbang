@@ -48,6 +48,8 @@ export interface ChatRequest {
   question: string;
   /** Who is asking, from a trusted proxy; null otherwise. */
   user: string | null;
+  /** Who may see and continue the conversation (see server/owner.ts). */
+  owner: string;
   /** Aborts when the client disconnects or presses Stop. */
   signal: AbortSignal;
 }
@@ -84,7 +86,8 @@ export class AgentEngine {
     if (agent.status !== "active") throw new ChatError(409, "this agent was archived; its conversations can still be read");
 
     let conversation = req.conversationId ? conversations.get(req.conversationId) : null;
-    if (req.conversationId && (!conversation || conversation.agentId !== agent.id)) {
+    // Someone else's conversation is reported as missing, not as forbidden.
+    if (req.conversationId && (!conversation || conversation.agentId !== agent.id || conversation.owner !== req.owner)) {
       throw new ChatError(404, "no such conversation");
     }
     const version = agents.version(conversation?.agentVersionId ?? agent.current.id);
@@ -99,7 +102,13 @@ export class AgentEngine {
       throw new ChatError(503, `the model "${version.model}" isn't available: ${err instanceof Error ? err.message : String(err)}`);
     });
 
-    conversation ??= conversations.create(agent.id, version.id, titleOf(question), req.user);
+    conversation ??= conversations.create({
+      agentId: agent.id,
+      agentVersionId: version.id,
+      title: titleOf(question),
+      user: req.user,
+      owner: req.owner,
+    });
     const conversationId = conversation.id;
     const userMessage: ChatMessage = {
       id: `msg_${generateId()}`,
@@ -172,7 +181,9 @@ export class AgentEngine {
           result.toUIMessageStream<ChatMessage>({
             sendReasoning: false,
             messageMetadata: ({ part }) =>
-              part.type === "start" ? { conversationId, runId, createdAt: new Date().toISOString() } : undefined,
+              part.type === "start"
+                ? { conversationId, runId, model: version.model, createdAt: new Date().toISOString() }
+                : undefined,
             onError: (err) => {
               this.deps.logError?.(err);
               return friendlyError(err, abortSignal, timeout);

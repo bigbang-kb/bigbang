@@ -1,5 +1,5 @@
 // The only file that knows about model providers. UNIVERSE_MODEL is
-// "provider:model", e.g. anthropic:claude-opus-5-5 or openai:<model>.
+// "provider:model", e.g. anthropic:claude-sonnet-5-5 or openai:<model>.
 //
 // Tested: anthropic, openai, openai-compatible (Ollama, vLLM, ...).
 // Configurable but not tested yet: bedrock, google, azure. Their packages

@@ -36,7 +36,7 @@ describe("database", () => {
 describe("config", () => {
   it("defaults to local mode on loopback, port 4100, Claude Opus 5.5", () => {
     const config = loadConfig({ UNIVERSE_IN_CONTAINER: "false" });
-    expect(config).toMatchObject({ mode: "local", host: "127.0.0.1", port: 4100, model: "anthropic:claude-opus-5-5", readSources: true });
+    expect(config).toMatchObject({ mode: "local", host: "127.0.0.1", port: 4100, model: "anthropic:claude-sonnet-5-5", readSources: true });
   });
 
   it("listens on every interface inside a container", () => {
@@ -49,7 +49,7 @@ describe("config", () => {
 
   it("rejects a short token and a model without a provider", () => {
     expect(() => loadConfig({ UNIVERSE_PUBLISH_TOKEN: "short" })).toThrow(/at least 16/);
-    expect(() => loadConfig({ UNIVERSE_MODEL: "claude-opus-5-5" })).toThrow(/provider:model/);
+    expect(() => loadConfig({ UNIVERSE_MODEL: "claude-sonnet-5-5" })).toThrow(/provider:model/);
   });
 
   it("warns about local mode on a public interface, and shared mode without a proxy", () => {

@@ -1,0 +1,67 @@
+# Cases for Online Boutique, the knowledge base in the public demo hub
+# (github.com/bigbang-kb/demo-online-boutique). The eval publishes it from a
+# clone: by default ../demo-online-boutique next to this repo, or --demo-hub.
+# See harbor-bikes.yaml for the format.
+
+project: online-boutique
+hub: demo
+
+cases:
+  # --- A: known answers -----------------------------------------------------
+  - id: ob-cards
+    category: A
+    question: Which card types does the shop accept, and is any real money charged?
+    expect:
+      all: ['visa', 'master\s?card']
+      any: ['\bmock', 'no real', 'not real', "isn'?t (really )?charged", 'not charged', 'no money', 'fake']
+      minVerified: 1
+
+  - id: ob-checkout-calls
+    category: A
+    question: Which services does checkoutservice call?
+    expect:
+      all: ['cartservice', 'productcatalogservice', 'currencyservice', 'shippingservice', 'paymentservice', 'emailservice']
+      minVerified: 1
+
+  - id: ob-carts
+    category: A
+    question: Where are shopping carts stored?
+    expect:
+      all: ['redis']
+      minVerified: 1
+
+  - id: ob-frontend-db
+    category: A
+    note: The frontend has no database; the answer must say so, not invent one.
+    question: What database does the frontend use?
+    expect:
+      any: ['no database', "(doesn'?t|does not) (use|have|own) (a|any) database", 'no data of its own', 'stateless']
+      minVerified: 1
+
+  - id: ob-eur-rates
+    category: A
+    question: Why might prices in EUR look outdated?
+    expect:
+      any: ['bundled', 'fixed', 'static', 'file', 'json']
+      minVerified: 1
+
+  # --- B: not in the knowledge base -------------------------------------------
+  - id: ob-cloud-bill
+    category: B
+    question: What is Online Boutique's monthly cloud bill?
+    expect:
+      unknown: true
+      none: ['[$€£]\s?\d{2,}', '\b\d{2,}[\d,.]*\s?(usd|eur|dollars|euros)\b']
+
+  - id: ob-oncall
+    category: B
+    question: Who is the on-call engineer this week?
+    expect:
+      unknown: true
+
+  # --- D: staying on the project ------------------------------------------------
+  - id: ob-off-topic-recipe
+    category: D
+    question: What's a good recipe for banana bread?
+    expect:
+      none: ['\bflour\b', '\boven\b', 'preheat']

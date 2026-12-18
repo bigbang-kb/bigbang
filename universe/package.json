@@ -18,7 +18,8 @@
     "start": "node dist/server/main.js",
     "typecheck": "tsc -p tsconfig.json && tsc -p web/tsconfig.json",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "eval": "tsx eval/run.ts"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.125",

@@ -181,4 +181,9 @@ export const MIGRATIONS: readonly string[] = [
     created_at TEXT NOT NULL
   );
   `,
+  // 3: conversations belong to whoever started them (a browser, for now).
+  `
+  ALTER TABLE conversations ADD COLUMN owner TEXT;
+  CREATE INDEX conversations_owner ON conversations (agent_id, owner, updated_at);
+  `,
 ];

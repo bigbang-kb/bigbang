@@ -18,7 +18,7 @@ describe("publishing a project", () => {
     const agents = universe.agents.list();
     expect(agents).toHaveLength(1);
     expect(agents[0]).toMatchObject({ id: "ag_sample", projectSlug: "sample", name: "Sample", status: "active" });
-    expect(agents[0]!.current).toMatchObject({ version: 1, model: "anthropic:claude-opus-5-5", effort: "medium" });
+    expect(agents[0]!.current).toMatchObject({ version: 1, model: "anthropic:claude-sonnet-5-5", effort: "medium" });
     expect(agents[0]!.current.permissions).toEqual({ readSources: true });
   });
 

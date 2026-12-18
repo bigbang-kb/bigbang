@@ -3,9 +3,20 @@
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, getToolName, isToolUIPart, type UIMessage } from "ai";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import type { AgentDetailDto, ChatDataParts, ChatRequestDto, CitationDto, MessageMetadataDto } from "../../../src/shared/api";
+import type {
+  AgentDetailDto,
+  ChatDataParts,
+  ChatRequestDto,
+  CitationDto,
+  FeedbackDto,
+  MessageMetadataDto,
+} from "../../../src/shared/api";
+import { api } from "../api";
+import { usePolling } from "../usePolling";
 import { CITE_HREF, linkCitations, toolActivity } from "../chat/answer";
 import { CitationChip } from "./CitationChip";
+import { Feedback } from "./Feedback";
+import { History } from "./History";
 import { PageView } from "./KnowledgeBase";
 import { Markdown } from "./Markdown";
 
@@ -17,53 +28,60 @@ interface Props {
   onOpenInKnowledgeBase: (path: string, section?: string) => void;
 }
 
+/** One conversation on screen: a new one, or one reopened from the history. */
+interface Session {
+  key: string;
+  conversationId: string | null;
+  messages: ChatMessage[];
+  feedback: Record<string, FeedbackDto>;
+}
+
+const newSession = (): Session => ({ key: crypto.randomUUID(), conversationId: null, messages: [], feedback: {} });
+
 export function Chat({ agent, onOpenInKnowledgeBase }: Props) {
-  const transport = useMemo(
-    () =>
-      new DefaultChatTransport<ChatMessage>({
-        api: "/api/chat",
-        prepareSendMessagesRequest: ({ messages }) => {
-          const last = messages.at(-1);
-          const body: ChatRequestDto = { agentId: agent.id, question: last ? textOf(last) : "" };
-          const conversationId = messages.findLast((m) => m.metadata?.conversationId)?.metadata?.conversationId;
-          if (conversationId) body.conversationId = conversationId;
-          return { body };
-        },
-      }),
-    [agent.id],
-  );
-  const { messages, sendMessage, status, stop, error, setMessages, clearError } = useChat<ChatMessage>({ transport });
+  const [session, setSession] = useState<Session>(newSession);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [panel, setPanel] = useState<{ path: string; section?: string } | null>(null);
-  const busy = status === "submitted" || status === "streaming";
-
-  const ask = (question: string) => {
-    const text = question.trim();
-    if (!text || busy) return;
-    clearError();
-    void sendMessage({ text });
-  };
-
-  const newChat = () => {
-    stop();
-    setMessages([]);
-    clearError();
-    setPanel(null);
-  };
+  const [openError, setOpenError] = useState<string | null>(null);
+  const history = usePolling(`conversations:${agent.id}`, (signal) => api.conversations(agent.id, signal), 60_000);
 
   const openPage = (path: string, section?: string) => setPanel(section ? { path, section } : { path });
 
+  const startNew = () => {
+    setSession(newSession());
+    setSelectedId(null);
+    setOpenError(null);
+    setPanel(null);
+  };
+
+  const reopen = async (id: string) => {
+    setOpenError(null);
+    try {
+      const detail = await api.conversation(id);
+      setSession({ key: id, conversationId: id, messages: detail.messages as ChatMessage[], feedback: detail.feedback });
+      setSelectedId(id);
+      setPanel(null);
+    } catch {
+      setOpenError("That conversation couldn't be opened.");
+    }
+  };
+
   return (
     <div className="flex min-h-0 flex-1">
+      <History conversations={history.data?.conversations ?? null} selectedId={selectedId} onSelect={reopen} onNew={startNew} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Transcript
+        {openError && <ErrorLine message={openError} />}
+        <ChatSession
+          key={`${agent.id}:${session.key}`}
           agent={agent}
-          messages={messages}
-          status={status}
-          onAsk={ask}
+          session={session}
           onOpenPage={openPage}
+          onNewChat={startNew}
+          onAnswered={(conversationId) => {
+            setSelectedId(conversationId);
+            history.refresh();
+          }}
         />
-        {error && <ErrorLine error={error} />}
-        <Composer busy={busy} onSend={ask} onStop={stop} onNewChat={messages.length > 0 ? newChat : undefined} name={agent.name} />
       </div>
       {panel && (
         <aside className="flex w-[min(40rem,45vw)] shrink-0 flex-col border-l border-zinc-200 bg-white" aria-label="Cited page">
@@ -82,16 +100,98 @@ export function Chat({ agent, onOpenInKnowledgeBase }: Props) {
   );
 }
 
+function ChatSession({
+  agent,
+  session,
+  onOpenPage,
+  onNewChat,
+  onAnswered,
+}: {
+  agent: AgentDetailDto;
+  session: Session;
+  onOpenPage: (path: string, section?: string) => void;
+  onNewChat: () => void;
+  /** Called when an answer has finished, with its conversation's id. */
+  onAnswered: (conversationId: string) => void;
+}) {
+  const transport = useMemo(
+    () =>
+      new DefaultChatTransport<ChatMessage>({
+        api: "/api/chat",
+        prepareSendMessagesRequest: ({ messages }) => {
+          const last = messages.at(-1);
+          const body: ChatRequestDto = { agentId: agent.id, question: last ? textOf(last) : "" };
+          const conversationId = messages.findLast((m) => m.metadata?.conversationId)?.metadata?.conversationId;
+          if (conversationId) body.conversationId = conversationId;
+          return { body };
+        },
+      }),
+    [agent.id],
+  );
+  const { messages, sendMessage, status, stop, error, clearError } = useChat<ChatMessage>({
+    transport,
+    messages: session.messages,
+    onFinish: ({ message }) => {
+      if (message.metadata?.conversationId) onAnswered(message.metadata.conversationId);
+    },
+  });
+  const [feedback, setFeedback] = useState(session.feedback);
+  const busy = status === "submitted" || status === "streaming";
+
+  const ask = (question: string) => {
+    const text = question.trim();
+    if (!text || busy) return;
+    clearError();
+    void sendMessage({ text });
+  };
+
+  const rate = async (messageId: string, rating: 1 | -1 | 0, comment?: string) => {
+    await api.feedback({ messageId, rating, ...(comment ? { comment } : {}) });
+    setFeedback((f) => {
+      const next = { ...f };
+      if (rating === 0) delete next[messageId];
+      else next[messageId] = { rating, comment: comment ?? (f[messageId]?.rating === rating ? f[messageId].comment : null) };
+      return next;
+    });
+  };
+
+  return (
+    <>
+      <Transcript
+        agent={agent}
+        messages={messages}
+        status={status}
+        feedback={feedback}
+        onRate={rate}
+        onAsk={ask}
+        onOpenPage={onOpenPage}
+      />
+      {error && <ErrorLine message={errorMessage(error)} />}
+      <Composer
+        busy={busy}
+        onSend={ask}
+        onStop={stop}
+        onNewChat={messages.length > 0 ? () => { stop(); onNewChat(); } : undefined}
+        name={agent.name}
+      />
+    </>
+  );
+}
+
 function Transcript({
   agent,
   messages,
   status,
+  feedback,
+  onRate,
   onAsk,
   onOpenPage,
 }: {
   agent: AgentDetailDto;
   messages: ChatMessage[];
   status: string;
+  feedback: Record<string, FeedbackDto>;
+  onRate: (messageId: string, rating: 1 | -1 | 0, comment?: string) => Promise<void>;
   onAsk: (q: string) => void;
   onOpenPage: (path: string, section?: string) => void;
 }) {
@@ -125,7 +225,9 @@ function Transcript({
             <AssistantMessage
               key={m.id}
               message={m}
-              streaming={i === messages.length - 1 && status === "streaming"}
+              streaming={i === messages.length - 1 && (status === "streaming" || status === "submitted")}
+              feedback={feedback[m.id]}
+              onRate={(rating, comment) => onRate(m.id, rating, comment)}
               onOpenPage={onOpenPage}
             />
           ),
@@ -139,10 +241,14 @@ function Transcript({
 function AssistantMessage({
   message,
   streaming,
+  feedback,
+  onRate,
   onOpenPage,
 }: {
   message: ChatMessage;
   streaming: boolean;
+  feedback: FeedbackDto | undefined;
+  onRate: (rating: 1 | -1 | 0, comment?: string) => Promise<void>;
   onOpenPage: (path: string, section?: string) => void;
 }) {
   const checked = message.parts.find((p) => p.type === "data-citations")?.data as CitationDto[] | undefined;
@@ -201,6 +307,12 @@ function AssistantMessage({
           {unverified === 1 ? "1 citation" : `${unverified} citations`} couldn't be verified: the agent didn't read what it cited. Treat those
           statements with care.
         </p>
+      )}
+      {!streaming && checked && (
+        <div className="flex items-center gap-3">
+          <Feedback current={feedback} onRate={onRate} />
+          {message.metadata?.model && <span className="text-xs text-zinc-400">Answered by {modelName(message.metadata.model)}</span>}
+        </div>
       )}
     </div>
   );
@@ -308,12 +420,17 @@ function Composer({
   );
 }
 
-function ErrorLine({ error }: { error: Error }) {
+function ErrorLine({ message }: { message: string }) {
   return (
-    <div className="mx-auto w-full max-w-3xl px-5 pb-2">
-      <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{errorMessage(error)}</p>
+    <div className="mx-auto w-full max-w-3xl px-5 py-2">
+      <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{message}</p>
     </div>
   );
+}
+
+/** "anthropic:claude-sonnet-5-5" → "claude-sonnet-5-5". */
+function modelName(spec: string): string {
+  return spec.slice(spec.indexOf(":") + 1);
 }
 
 /** The server's own message when there is one ({"error": "..."}), else a general one. */

@@ -18,10 +18,14 @@ function setup(script: ScriptStep[], env: Record<string, string> = {}, options: 
   return { model, resolveModel };
 }
 
+/** The browser asking: conversations belong to its owner cookie. */
+const OWNER = "own_00000000-0000-4000-8000-000000000001";
+const AS_OWNER = { cookie: `universe_owner=${OWNER}` };
+
 function ask(body: Record<string, unknown>, init: RequestInit = {}) {
   return universe.app.request("http://127.0.0.1:4100/api/chat", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", ...AS_OWNER },
     body: JSON.stringify({ agentId: "ag_sample", ...body }),
     ...init,
   });
@@ -120,8 +124,8 @@ describe("POST /api/chat", () => {
     await readChunks(await ask({ question: "Second?", conversationId }));
     await readChunks(await ask({ question: "A new conversation?" }));
     expect(resolveModel.requests.map((r) => r.spec)).toEqual([
-      "anthropic:claude-opus-5-5",
-      "anthropic:claude-opus-5-5", // the old conversation keeps its version
+      "anthropic:claude-sonnet-5-5",
+      "anthropic:claude-sonnet-5-5", // the old conversation keeps its version
       "openai:other", // a new one starts on the current version
     ]);
   });
@@ -212,11 +216,11 @@ describe("GET /api/conversations", () => {
   it("lists an agent's conversations and reopens one", async () => {
     setup([{ text: "Hello [kb:index.md]." }]);
     await readChunks(await ask({ question: "Hi?" }));
-    const list = (await (await universe.app.request("http://127.0.0.1/api/conversations?agentId=ag_sample")).json()) as {
+    const list = (await (await universe.app.request("http://127.0.0.1/api/conversations?agentId=ag_sample", { headers: AS_OWNER })).json()) as {
       conversations: { id: string }[];
     };
     expect(list.conversations).toHaveLength(1);
-    const one = (await (await universe.app.request(`http://127.0.0.1/api/conversations/${list.conversations[0]!.id}`)).json()) as {
+    const one = (await (await universe.app.request(`http://127.0.0.1/api/conversations/${list.conversations[0]!.id}`, { headers: AS_OWNER })).json()) as {
       messages: { role: string; parts: { type: string }[] }[];
     };
     expect(one.messages.map((m) => m.role)).toEqual(["user", "assistant"]);

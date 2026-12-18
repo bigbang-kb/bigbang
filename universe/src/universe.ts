@@ -44,7 +44,7 @@ export function createUniverse(config: Config, options: UniverseOptions): Univer
   agents.subscribe(events);
   agents.syncAll();
 
-  const conversations = new ConversationStore(db, now);
+  const conversations = new ConversationStore(db, { logging: config.logging, now });
   const engine = new AgentEngine({
     agents,
     knowledge,

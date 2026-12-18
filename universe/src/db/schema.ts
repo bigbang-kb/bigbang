@@ -91,6 +91,7 @@ export const conversations = sqliteTable("conversations", {
   agentVersionId: text("agent_version_id").notNull(),
   title: text("title").notNull(),
   user: text("user"),
+  owner: text("owner"),
   createdAt: text("created_at").notNull(),
   updatedAt: text("updated_at").notNull(),
 });

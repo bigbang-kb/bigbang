@@ -11,7 +11,8 @@ import type { KnowledgeStore } from "../knowledge/store.js";
 import type { HealthDto } from "../shared/api.js";
 import { loopbackHostOnly, noCrossSiteWrites } from "./guards.js";
 import { agentRoutes } from "./routes/agents.js";
-import { chatRoutes, conversationRoutes } from "./routes/chat.js";
+import { chatRoutes, conversationRoutes, feedbackRoutes } from "./routes/chat.js";
+import { exportRoutes } from "./routes/export.js";
 import { publicationRoutes } from "./routes/publications.js";
 
 export interface AppDeps {
@@ -43,6 +44,8 @@ export function createApp(deps: AppDeps): Hono {
   app.route("/api/agents", agentRoutes(deps));
   app.route("/api/chat", chatRoutes(deps));
   app.route("/api/conversations", conversationRoutes(deps));
+  app.route("/api/feedback", feedbackRoutes(deps));
+  app.route("/api/export", exportRoutes(deps));
 
   app.notFound((c) => c.json({ error: "not found" }, 404));
   app.onError((err, c) => {

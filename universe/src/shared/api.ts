@@ -80,7 +80,41 @@ export interface CitationDto {
 export interface MessageMetadataDto {
   conversationId: string;
   runId?: string;
+  /** The model that answered, as provider:model. */
+  model?: string;
   createdAt?: string;
+}
+
+/** A conversation in the history list. */
+export interface ConversationDto {
+  id: string;
+  agentId: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ConversationListDto {
+  conversations: ConversationDto[];
+}
+
+export interface FeedbackDto {
+  rating: 1 | -1;
+  comment: string | null;
+}
+
+/** A conversation reopened: its messages, and feedback on its answers by message id. */
+export interface ConversationDetailDto {
+  conversation: ConversationDto;
+  messages: unknown[];
+  feedback: Record<string, FeedbackDto>;
+}
+
+export interface FeedbackRequestDto {
+  messageId: string;
+  /** 0 takes the feedback back. */
+  rating: 1 | -1 | 0;
+  comment?: string;
 }
 
 /** The custom data parts of a chat message, by name. */

@@ -1,0 +1,120 @@
+{
+  "bigbang": 1,
+  "project": {
+    "name": "Harbor Bikes",
+    "slug": "harbor-bikes",
+    "description": "Harbor Bikes is a made-up city bike-sharing service. Riders unlock a bike at a station with the mobile app, ride, and return it to any station. A Go rides service and a TypeScript billing service share a PostgreSQL database, on Kubernetes."
+  },
+  "generated": "2026-12-10T09:20:00Z",
+  "depth": "standard",
+  "illustrative": true,
+  "pages": [
+    {
+      "path": "index.md",
+      "title": "Harbor Bikes knowledge base",
+      "summary": "Start here: what Harbor Bikes is and a map of every page.",
+      "kind": "index",
+      "sources": [
+        "harbor-api",
+        "harbor-app"
+      ],
+      "hash": "sha256:c5774a8986e919a71b34387977416bb3b5e6cf464fb033907f76fd5847bd4c0e"
+    },
+    {
+      "path": "overview.md",
+      "title": "Overview",
+      "summary": "What Harbor Bikes does for riders and the city, and how it works, in plain language.",
+      "kind": "overview",
+      "sources": [
+        "harbor-api",
+        "harbor-app"
+      ],
+      "hash": "sha256:1de4020ff5f22ce25133bd0a260e861b435e7a78e2c137f923cccaf9bf379a36"
+    },
+    {
+      "path": "components/rides-service.md",
+      "title": "rides-service",
+      "summary": "Go service that unlocks bikes, starts and ends rides, and enforces ride limits.",
+      "kind": "component",
+      "sources": [
+        "harbor-api"
+      ],
+      "hash": "sha256:17db48ffc7e286fc8d8b745ac66f4d29fe892619a150eee862e572bd9adfb36d"
+    },
+    {
+      "path": "components/billing-service.md",
+      "title": "billing-service",
+      "summary": "TypeScript service that prices each ride and charges the rider's card through an external payment provider.",
+      "kind": "component",
+      "sources": [
+        "harbor-api"
+      ],
+      "hash": "sha256:364c47ba450268848c08fad75ea9a64ac6703da078d54eaf4ac64f88cf96eeb3"
+    },
+    {
+      "path": "components/mobile-app.md",
+      "title": "Mobile app",
+      "summary": "React Native app for iOS and Android: sign-in, the station map, unlocking and paying.",
+      "kind": "component",
+      "sources": [
+        "harbor-app"
+      ],
+      "hash": "sha256:e60090a74a445b4dee94512a0c122f96f348218c866344e5e41d22859cf3117f"
+    },
+    {
+      "path": "data/rides-db.md",
+      "title": "Rides database",
+      "summary": "PostgreSQL database shared by the rides and billing services: its tables and who writes them.",
+      "kind": "data",
+      "sources": [
+        "harbor-api"
+      ],
+      "hash": "sha256:113198b400295129387e1b4145c3606b1943eb910c89c12b367ab0950ebd63ca"
+    },
+    {
+      "path": "operations/runbook.md",
+      "title": "Runbook",
+      "summary": "Where Harbor Bikes runs, its alerts and what to do when they fire.",
+      "kind": "operations",
+      "sources": [
+        "harbor-api"
+      ],
+      "hash": "sha256:86afaa8ad9f1546d31920d9364b13bc7ebd60a46b00c29529362ec6ddf5f5251"
+    },
+    {
+      "path": "glossary.md",
+      "title": "Glossary",
+      "summary": "Harbor Bikes terms explained for everyone.",
+      "kind": "glossary",
+      "sources": [
+        "harbor-api",
+        "harbor-app"
+      ],
+      "hash": "sha256:77749ecb067ece47a395d972ba7f7ebdcb2a206ba769451c1112258823f45f53"
+    },
+    {
+      "path": "open-questions.md",
+      "title": "Open questions",
+      "summary": "What the sources don't answer, or answer inconsistently.",
+      "kind": "open-questions",
+      "sources": [
+        "harbor-api"
+      ],
+      "hash": "sha256:651891271aec5bd839c8697a3b8b19f29566f310caf472d56cd1fd83debb97bf"
+    }
+  ],
+  "sources": [
+    {
+      "id": "harbor-api",
+      "section": "project",
+      "revision": "9f3c2a1e5b7d4c6a8e0f1b2c3d4e5f6a7b8c9d0e",
+      "status": "read"
+    },
+    {
+      "id": "harbor-app",
+      "section": "project",
+      "revision": "1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d",
+      "status": "read"
+    }
+  ]
+}

@@ -11,8 +11,41 @@ export interface Conversation {
   agentId: string;
   agentVersionId: string;
   title: string;
+  /** Who may see and continue it: an opaque id, see server/owner.ts. */
+  owner: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface Feedback {
+  rating: 1 | -1;
+  comment: string | null;
+}
+
+/** One answer in the question log, as /api/export/questions sends it. */
+export interface LoggedRun {
+  runId: string;
+  createdAt: string;
+  conversationId: string;
+  agentId: string;
+  agentVersion: number | null;
+  project: string | null;
+  snapshotId: string;
+  hubCommit: string | null;
+  provider: string;
+  model: string;
+  status: string;
+  steps: number;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  cacheReadTokens: number | null;
+  latencyMs: number | null;
+  error: string | null;
+  question: string | null;
+  answer: string | null;
+  toolCalls: { tool: string; input: unknown; refs: string[]; durationMs: number; ok: boolean }[];
+  citations: { raw: string; kind: string; verified: boolean; reason: string | null }[];
+  feedback: Feedback | null;
 }
 
 export type RunStatus = "ok" | "error" | "aborted" | "limit";
@@ -30,12 +63,14 @@ export interface RunFinish {
 
 /** Keeps the run log small; inputs are the model's tool arguments. */
 const MAX_LOGGED_INPUT = 2000;
+const MAX_COMMENT = 2000;
 
 interface ConversationRow {
   id: string;
   agent_id: string;
   agent_version_id: string;
   title: string;
+  owner: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -53,22 +88,32 @@ interface EvidenceRow {
 export class ConversationStore {
   private readonly sqlite: Database.Database;
 
+  /**
+   * With logging off, the question log keeps no content: tool inputs and
+   * references and feedback comments aren't stored, and the export is off.
+   * Conversations are still kept, so people can reopen and continue them.
+   */
   constructor(
     db: Db,
-    private readonly now: () => Date = () => new Date(),
+    private readonly options: { logging: boolean; now?: () => Date } = { logging: true },
   ) {
     this.sqlite = db.$client;
   }
 
-  create(agentId: string, agentVersionId: string, title: string, user: string | null): Conversation {
+  get logging(): boolean {
+    return this.options.logging;
+  }
+
+  create(c: { agentId: string; agentVersionId: string; title: string; user: string | null; owner: string | null }): Conversation {
     const id = `conv_${randomUUID()}`;
     const ts = this.timestamp();
     this.sqlite
       .prepare(
-        "INSERT INTO conversations (id, agent_id, agent_version_id, title, user, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        `INSERT INTO conversations (id, agent_id, agent_version_id, title, user, owner, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
-      .run(id, agentId, agentVersionId, title, user, ts, ts);
-    return { id, agentId, agentVersionId, title, createdAt: ts, updatedAt: ts };
+      .run(id, c.agentId, c.agentVersionId, c.title, c.user, c.owner, ts, ts);
+    return { id, agentId: c.agentId, agentVersionId: c.agentVersionId, title: c.title, owner: c.owner, createdAt: ts, updatedAt: ts };
   }
 
   get(id: string): Conversation | null {
@@ -76,10 +121,11 @@ export class ConversationStore {
     return row ? toConversation(row) : null;
   }
 
-  list(agentId: string, limit = 50): Conversation[] {
+  /** The owner's conversations with an agent, most recent first. */
+  list(agentId: string, owner: string, limit = 50): Conversation[] {
     const rows = this.sqlite
-      .prepare("SELECT * FROM conversations WHERE agent_id = ? ORDER BY updated_at DESC LIMIT ?")
-      .all(agentId, limit) as ConversationRow[];
+      .prepare("SELECT * FROM conversations WHERE agent_id = ? AND owner = ? ORDER BY updated_at DESC LIMIT ?")
+      .all(agentId, owner, limit) as ConversationRow[];
     return rows.map(toConversation);
   }
 
@@ -151,14 +197,15 @@ export class ConversationStore {
   }
 
   addToolCall(runId: string, c: { tool: string; input: unknown; refs: string[]; durationMs: number; ok: boolean }): void {
+    const logging = this.options.logging;
     this.sqlite
       .prepare("INSERT INTO tool_calls (id, run_id, tool, input_json, refs_json, duration_ms, ok) VALUES (?, ?, ?, ?, ?, ?, ?)")
       .run(
         `tc_${randomUUID()}`,
         runId,
         c.tool,
-        JSON.stringify(c.input).slice(0, MAX_LOGGED_INPUT),
-        JSON.stringify(c.refs),
+        logging ? (JSON.stringify(c.input) ?? "null").slice(0, MAX_LOGGED_INPUT) : "null",
+        logging ? JSON.stringify(c.refs) : "[]",
         c.durationMs,
         c.ok ? 1 : 0,
       );
@@ -171,8 +218,106 @@ export class ConversationStore {
     })();
   }
 
+  /** The conversation a message belongs to, and the message's role; null if there's no such message. */
+  messageInfo(messageId: string): { conversationId: string; role: "user" | "assistant" } | null {
+    const row = this.sqlite.prepare("SELECT conversation_id, role FROM messages WHERE id = ?").get(messageId) as
+      | { conversation_id: string; role: "user" | "assistant" }
+      | undefined;
+    return row ? { conversationId: row.conversation_id, role: row.role } : null;
+  }
+
+  /** Rates an answer; a rating of 0 takes the feedback back. */
+  setFeedback(messageId: string, rating: 1 | -1 | 0, comment: string | null): void {
+    if (rating === 0) {
+      this.sqlite.prepare("DELETE FROM feedback WHERE message_id = ?").run(messageId);
+      return;
+    }
+    const kept = this.options.logging && comment?.trim() ? comment.trim().slice(0, MAX_COMMENT) : null;
+    this.sqlite
+      .prepare(
+        `INSERT INTO feedback (message_id, rating, comment, created_at) VALUES (?, ?, ?, ?)
+         ON CONFLICT (message_id) DO UPDATE SET rating = excluded.rating, comment = excluded.comment, created_at = excluded.created_at`,
+      )
+      .run(messageId, rating, kept, this.timestamp());
+  }
+
+  /** Feedback on a conversation's answers, by message id. */
+  feedback(conversationId: string): Record<string, Feedback> {
+    const rows = this.sqlite
+      .prepare(
+        `SELECT f.message_id, f.rating, f.comment FROM feedback f JOIN messages m ON m.id = f.message_id
+         WHERE m.conversation_id = ?`,
+      )
+      .all(conversationId) as { message_id: string; rating: 1 | -1; comment: string | null }[];
+    return Object.fromEntries(rows.map((r) => [r.message_id, { rating: r.rating, comment: r.comment }]));
+  }
+
+  /** The question log between two times (ISO strings, `to` excluded), oldest first. */
+  *exportRuns(range: { from?: string | undefined; to?: string | undefined } = {}): Generator<LoggedRun> {
+    const runs = this.sqlite
+      .prepare(
+        `SELECT r.*, c.agent_id, av.version AS agent_version, s.project_slug, s.hub_commit
+         FROM runs r
+         JOIN conversations c ON c.id = r.conversation_id
+         LEFT JOIN agent_versions av ON av.id = r.agent_version_id
+         LEFT JOIN snapshots s ON s.id = r.snapshot_id
+         WHERE r.created_at >= ? AND r.created_at < ?
+         ORDER BY r.created_at, r.id`,
+      )
+      .iterate(range.from ?? "", range.to ?? "\uffff") as IterableIterator<RunRow>;
+    const question = this.sqlite.prepare(
+      `SELECT content_json FROM messages WHERE conversation_id = ? AND role = 'user' AND created_at <= ?
+       ORDER BY position DESC LIMIT 1`,
+    );
+    const answer = this.sqlite.prepare("SELECT content_json FROM messages WHERE id = ?");
+    const toolCalls = this.sqlite.prepare("SELECT tool, input_json, refs_json, duration_ms, ok FROM tool_calls WHERE run_id = ?");
+    const citations = this.sqlite.prepare("SELECT raw, kind, verified, reason FROM citations WHERE run_id = ?");
+    const feedback = this.sqlite.prepare("SELECT rating, comment FROM feedback WHERE message_id = ?");
+
+    for (const r of runs) {
+      const q = question.get(r.conversation_id, r.created_at) as { content_json: string } | undefined;
+      const a = r.message_id ? (answer.get(r.message_id) as { content_json: string } | undefined) : undefined;
+      const f = r.message_id ? (feedback.get(r.message_id) as Feedback | undefined) : undefined;
+      yield {
+        runId: r.id,
+        createdAt: r.created_at,
+        conversationId: r.conversation_id,
+        agentId: r.agent_id,
+        agentVersion: r.agent_version,
+        project: r.project_slug,
+        snapshotId: r.snapshot_id,
+        hubCommit: r.hub_commit,
+        provider: r.provider,
+        model: r.model,
+        status: r.status,
+        steps: r.steps,
+        inputTokens: r.input_tokens,
+        outputTokens: r.output_tokens,
+        cacheReadTokens: r.cache_read_tokens,
+        latencyMs: r.latency_ms,
+        error: r.error,
+        question: q ? textOfMessage(q.content_json) : null,
+        answer: a ? textOfMessage(a.content_json) : null,
+        toolCalls: (toolCalls.all(r.id) as ToolCallRow[]).map((t) => ({
+          tool: t.tool,
+          input: JSON.parse(t.input_json) as unknown,
+          refs: JSON.parse(t.refs_json) as string[],
+          durationMs: t.duration_ms,
+          ok: t.ok === 1,
+        })),
+        citations: (citations.all(r.id) as CitationRow[]).map((c) => ({
+          raw: c.raw,
+          kind: c.kind,
+          verified: c.verified === 1,
+          reason: c.reason,
+        })),
+        feedback: f ? { rating: f.rating, comment: f.comment } : null,
+      };
+    }
+  }
+
   private timestamp(): string {
-    return this.now().toISOString();
+    return (this.options.now?.() ?? new Date()).toISOString();
   }
 }
 
@@ -182,7 +327,52 @@ function toConversation(r: ConversationRow): Conversation {
     agentId: r.agent_id,
     agentVersionId: r.agent_version_id,
     title: r.title,
+    owner: r.owner,
     createdAt: r.created_at,
     updatedAt: r.updated_at,
   };
+}
+
+interface RunRow {
+  id: string;
+  conversation_id: string;
+  message_id: string | null;
+  snapshot_id: string;
+  provider: string;
+  model: string;
+  status: string;
+  steps: number;
+  input_tokens: number | null;
+  output_tokens: number | null;
+  cache_read_tokens: number | null;
+  latency_ms: number | null;
+  error: string | null;
+  created_at: string;
+  agent_id: string;
+  agent_version: number | null;
+  project_slug: string | null;
+  hub_commit: string | null;
+}
+
+interface ToolCallRow {
+  tool: string;
+  input_json: string;
+  refs_json: string;
+  duration_ms: number;
+  ok: number;
+}
+
+interface CitationRow {
+  raw: string;
+  kind: string;
+  verified: number;
+  reason: string | null;
+}
+
+function textOfMessage(contentJson: string): string {
+  const message = JSON.parse(contentJson) as UIMessage;
+  return message.parts
+    .filter((p): p is { type: "text"; text: string } => p.type === "text")
+    .map((p) => p.text)
+    .join("");
 }

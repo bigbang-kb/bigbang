@@ -2,7 +2,7 @@
 
 A web app where anyone in a company picks a project's agent from a dropdown and asks it about that project. Each agent answers from the knowledge base [bigbang](../README.md) built for the project.
 
-> **Status: early.** Universe receives what bigbang publishes, creates an agent for every project, and lets you chat with it. Answers cite the pages the agent read. Reading source code, conversation history and a Docker image come next.
+> **Status: early.** Universe receives what bigbang publishes, creates an agent for every project, and lets you chat with it. Answers cite the pages the agent read, and an evaluation measures how well the agents answer. Reading source code and a Docker image come next.
 
 ## How it works
 
@@ -32,6 +32,14 @@ An agent answers by searching and reading its project's knowledge base, then cit
 - **grey, struck through** means it didn't, for example a real page it never opened. Treat those statements with care.
 
 A conversation keeps the agent version it started with, and each answer uses the knowledge that was current when it started, even if bigbang publishes an update meanwhile.
+
+## History and feedback
+
+- **History:** the sidebar lists your earlier conversations with the agent; click one to reopen and continue it. A conversation belongs to the browser that started it (a cookie), so other people don't see it. That keeps conversations apart; it isn't access control (see [Who can see what](#deployment-modes)).
+- **Feedback:** thumbs up or down under each answer, with an optional note on what was wrong.
+- **Question log:** `GET /api/export/questions?from=2026-12-01T00:00:00Z&to=...` returns every answer as one JSON line: the question, the answer, the model, the tools it used, its citations and their checks, and any feedback. In shared mode it needs the publish token (`Authorization: Bearer ...`). Use it to review answers and to find questions worth adding to the [evaluation](eval/README.md).
+
+With `UNIVERSE_LOGGING=false` the export is off, and tool inputs and feedback notes aren't stored. Conversations are still kept, so people can reopen them.
 
 ## Run it on your machine
 
@@ -63,11 +71,12 @@ All settings are environment variables.
 | `UNIVERSE_HOST` | `127.0.0.1` (`0.0.0.0` in a container) | The address to listen on. |
 | `UNIVERSE_PUBLISH_TOKEN` | none | The token bigbang must send to publish. Required in shared mode, at least 16 characters. |
 | `UNIVERSE_DATA_DIR` | `./data` | Where the database is kept. |
-| `UNIVERSE_MODEL` | `anthropic:claude-opus-5-5` | The model every agent uses, as `provider:model`. |
+| `UNIVERSE_MODEL` | `anthropic:claude-sonnet-5-5` | The model every agent uses, as `provider:model`. |
 | `UNIVERSE_EFFORT` | `medium` | How hard agents think: `low` to `max`. |
 | `UNIVERSE_MAX_STEPS` | `12` | The most tool calls and replies in one answer. |
 | `UNIVERSE_REQUEST_TIMEOUT_MS` | `120000` | How long one answer may take. |
 | `UNIVERSE_READ_SOURCES` | `true` | Whether agents may read the projects' source code (not used yet). |
+| `UNIVERSE_LOGGING` | `true` | Keep the question log; see [History and feedback](#history-and-feedback). |
 | `UNIVERSE_ALLOW_ANY_HUB` | `false` | Accept projects from more than one hub. |
 
 ## Models
@@ -76,7 +85,7 @@ All agents use `UNIVERSE_MODEL`, written `provider:model`.
 
 | Provider | Example | Credentials |
 |---|---|---|
-| `anthropic` (default) | `anthropic:claude-opus-5-5` | `ANTHROPIC_API_KEY` |
+| `anthropic` (default) | `anthropic:claude-sonnet-5-5` | `ANTHROPIC_API_KEY` |
 | `openai` | `openai:<model>` | `OPENAI_API_KEY` |
 | `openai-compatible` (Ollama, vLLM, ...) | `openai-compatible:<model>` | `UNIVERSE_OPENAI_COMPATIBLE_URL` (e.g. `http://127.0.0.1:11434/v1` for Ollama), and `UNIVERSE_OPENAI_COMPATIBLE_API_KEY` if the server needs one |
 | `bedrock`, `google`, `azure` | | Not tested yet. Install `@ai-sdk/amazon-bedrock`, `@ai-sdk/google` or `@ai-sdk/azure`, and set that provider's usual variables. |
@@ -109,3 +118,5 @@ The code is in `src/`:
 - `server/`: the HTTP API.
 
 The web app is in `web/`. Tests in `test/` build their publications with bigbang's own `bin/announce.js`, so the CLI and universe can't drift apart. Chat tests use a stand-in model that plays back a script (`test/scripted-model.ts`), so they need no API key and cost nothing.
+
+To measure answer quality with a real model, run the [evaluation](eval/README.md): `npm run eval`. It costs money.

@@ -165,7 +165,7 @@ describe("agents API", () => {
   it("describes one agent, with starter questions and freshness", async () => {
     universe = await published();
     const body = (await (await get(universe, "/api/agents/ag_sample")).json()) as Record<string, unknown>;
-    expect(body).toMatchObject({ id: "ag_sample", model: "anthropic:claude-opus-5-5", about: expect.any(String) });
+    expect(body).toMatchObject({ id: "ag_sample", model: "anthropic:claude-sonnet-5-5", about: expect.any(String) });
     expect((body.starterQuestions as string[]).length).toBeGreaterThan(0);
     expect(body.freshness).toMatchObject({ generated: expect.any(String), sources: expect.any(Array) });
   });

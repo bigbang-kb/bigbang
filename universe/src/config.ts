@@ -27,8 +27,8 @@ const EnvSchema = z.object({
   UNIVERSE_TRUSTED_PROXY: list.optional(),
   UNIVERSE_MODEL: z
     .string()
-    .regex(/^[a-z][a-z0-9-]*:.+$/, "UNIVERSE_MODEL must look like provider:model, e.g. anthropic:claude-opus-5-5")
-    .default("anthropic:claude-opus-5-5"),
+    .regex(/^[a-z][a-z0-9-]*:.+$/, "UNIVERSE_MODEL must look like provider:model, e.g. anthropic:claude-sonnet-5-5")
+    .default("anthropic:claude-sonnet-5-5"),
   UNIVERSE_EFFORT: z.enum(["low", "medium", "high", "xhigh", "max"]).default("medium"),
   UNIVERSE_MAX_STEPS: z.coerce.number().int().min(1).max(50).default(12),
   UNIVERSE_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).default(120_000),
