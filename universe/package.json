@@ -1,6 +1,6 @@
 {
   "name": "@bigbang-kb/universe",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Universe: chat with an agent for every project bigbang has built a knowledge base for.",
   "license": "Apache-2.0",

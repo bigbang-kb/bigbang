@@ -47,11 +47,18 @@ function main(): void {
     console.log(`  data: ${config.dataDir}`);
   });
 
+  // Stop taking requests, let answers in progress finish for a few seconds,
+  // then close the database and exit (docker stop waits 10 seconds).
+  let stopping = false;
   const shutdown = () => {
-    server.close(() => {
+    if (stopping) return;
+    stopping = true;
+    const exit = () => {
       universe.close();
       process.exit(0);
-    });
+    };
+    server.close(exit);
+    setTimeout(exit, 5_000).unref();
   };
   process.on("SIGINT", shutdown);
   process.on("SIGTERM", shutdown);

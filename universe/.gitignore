@@ -5,3 +5,6 @@ dist/
 data/
 data-test/
 eval/reports/
+
+# Settings and keys for docker compose
+universe.env

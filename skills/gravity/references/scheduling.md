@@ -66,6 +66,58 @@ jobs:
 - **Commands:** `$ command` sources are skipped unless the T0 sets `safety.commands: allow`, and the CI runner has the CLIs they use.
 - **MCP sources:** these work only if the AI tool in CI has those MCP servers configured.
 
+### Publishing to universe on merge
+
+If the company runs a shared [universe](../../../universe/README.md), print this second workflow next to the one above. When a change to the knowledge bases is merged (gravity's pull request, or a hand edit), it publishes the changed projects, and withdraws deleted ones. Universe then updates the projects' agents on its own.
+
+```yaml
+# .github/workflows/universe-publish.yml
+name: publish to universe
+on:
+  push:
+    branches: [main]
+    paths: ["projects/**"]
+  workflow_dispatch: {}            # run by hand to publish every project again
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Publish changed projects
+        env:
+          BIGBANG_UNIVERSE_URL: ${{ secrets.BIGBANG_UNIVERSE_URL }}
+          BIGBANG_UNIVERSE_TOKEN: ${{ secrets.BIGBANG_UNIVERSE_TOKEN }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -eu
+          # A manual run, or a branch's first push, publishes everything.
+          if [ "${{ github.event_name }}" != "push" ] || [ -z "${BEFORE:-}" ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            npx -y bigbang-kb@latest announce --all
+            exit 0
+          fi
+          for p in $(git diff --name-only "$BEFORE" "$GITHUB_SHA" -- projects | cut -d/ -f2 | sort -u); do
+            if [ -f "projects/$p/knowledgebase/manifest.json" ]; then
+              npx -y bigbang-kb@latest announce "$p"
+            elif [ ! -e "projects/$p" ]; then
+              npx -y bigbang-kb@latest announce --withdraw "$p"
+            fi                      # else: not banged yet, nothing to publish
+          done
+```
+
+**Tell the user:**
+- **Secrets:** `BIGBANG_UNIVERSE_URL` (the universe's address, reachable from the CI runner) and `BIGBANG_UNIVERSE_TOKEN` (universe's `UNIVERSE_PUBLISH_TOKEN`) as CI secrets.
+- **Review first:** only merged changes are published, so reviewing gravity's pull requests is what controls what universe's agents know.
+- Publishing the same knowledge base twice changes nothing, so running it again is safe.
+
 ## Option 2: cron or Task Scheduler on a machine
 
 Use this for one person, or a team server that already has the repos and credentials.

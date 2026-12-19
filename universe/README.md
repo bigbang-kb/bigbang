@@ -2,7 +2,7 @@
 
 A web app where anyone in a company picks a project's agent from a dropdown and asks it about that project. Each agent answers from the knowledge base [bigbang](../README.md) built for the project.
 
-> **Status: early.** Universe receives what bigbang publishes, creates an agent for every project, and lets you chat with it. Agents can check details in the projects' source code, answers cite the pages and lines the agent read, and an evaluation measures how well the agents answer. A Docker image comes next.
+> **Status: early.** Universe receives what bigbang publishes, creates an agent for every project, and lets you chat with it. Agents can check details in the projects' source code, answers cite the pages and lines the agent read, and an evaluation measures how well the agents answer. Try it, and tell us what breaks.
 
 ## How it works
 
@@ -52,7 +52,52 @@ Set `UNIVERSE_READ_SOURCES=false` to keep agents to the knowledge base.
 
 With `UNIVERSE_LOGGING=false` the export is off, and tool inputs and feedback notes aren't stored. Conversations are still kept, so people can reopen them.
 
-## Run it on your machine
+## Run it with Docker
+
+```bash
+cd universe
+echo "ANTHROPIC_API_KEY=..." > universe.env     # settings and keys; git-ignored
+docker compose up -d --build                      # http://127.0.0.1:4100
+```
+
+Then run `/bigbang` in a hub on the same machine, or `npx bigbang-kb announce --all` in a hub banged earlier. The agents appear on their own.
+
+- **Settings** go in `universe.env`, one `NAME=value` per line (see [Settings](#settings)). After changing it, run `docker compose up -d` again.
+- **The port** is published on `127.0.0.1` only. To use another one: `UNIVERSE_HOST_PORT=4200 docker compose up -d`.
+- **A local model:** `docker compose --profile ollama up -d` also starts Ollama; the compose file says how to point universe at it.
+- **The published image:** `ghcr.io/bigbang-kb/universe` (tags `latest` and each version). `docker compose pull` then `docker compose up -d` uses it instead of building.
+
+### Data, backup and restore
+
+Everything universe keeps is in two Docker volumes:
+
+| Volume | Holds | If lost |
+|---|---|---|
+| `universe-data` | The database: snapshots of the knowledge bases, agents, conversations and feedback | Conversations and feedback are gone. Knowledge comes back when the hubs publish again (`npx bigbang-kb announce --all`). |
+| `universe-sources` | Copies of the projects' git repositories | Nothing: they're fetched again. |
+
+**Back up** the database while universe runs (SQLite makes a consistent copy):
+
+```bash
+docker compose exec universe node -e "new (require('better-sqlite3'))('/data/universe.db').exec(\"VACUUM INTO '/data/backup.db'\")"
+docker compose cp universe:/data/backup.db ./universe-backup.db
+docker compose exec universe rm /data/backup.db
+```
+
+**Restore:** stop universe, copy the backup in (owned by universe's user, without the old database's leftover `-wal` and `-shm` files), and start it again.
+
+```bash
+docker compose stop universe
+docker compose run --rm --no-deps --user root -v "$PWD/universe-backup.db:/backup.db:ro" --entrypoint sh universe \
+  -c "cp /backup.db /data/universe.db && rm -f /data/universe.db-wal /data/universe.db-shm && chown node:node /data/universe.db"
+docker compose start universe
+```
+
+In PowerShell, write `${PWD}` for `$PWD` and put the command on one line.
+
+`docker compose down` keeps the volumes; `docker compose down -v` deletes them, and all the data with them.
+
+## Run it without Docker
 
 Node 22 or later.
 
@@ -112,6 +157,8 @@ Changing the model gives every agent a new version. Conversations already starte
 **Local** (the default) is for one person on their own machine. Universe listens on `127.0.0.1` and answers only requests addressed to `127.0.0.1` or `localhost`, and anyone on the machine can publish without a token.
 
 **Shared** is for a team. Set `UNIVERSE_MODE=shared` and `UNIVERSE_PUBLISH_TOKEN`, and put a reverse proxy that signs people in (for example oauth2-proxy) in front of it. Only holders of the token can publish. Normally that's the hub's CI, after changes to the knowledge base are reviewed and merged. Developers set `BIGBANG_UNIVERSE_URL` and `BIGBANG_UNIVERSE_TOKEN` only if they should publish directly.
+
+With Docker, keep the port on `127.0.0.1` and run the proxy on the same server, or add the proxy to the compose file and drop universe's `ports:` so only the proxy can reach it. Set `UNIVERSE_TRUSTED_PROXY` to the proxy's address so universe reads the signed-in user from `X-Forwarded-User`; the hub's CI publishes with the token (`/gravity schedule` prints that workflow). Let `POST /api/knowledge/publications` through the proxy without sign-in (in oauth2-proxy, `--skip-auth-route=POST=^/api/knowledge/publications$`): universe checks the token itself.
 
 **Who can see what.** Universe doesn't decide who may see which project yet. Anyone who can reach an instance can use every agent in it, and through them every knowledge base and, with `UNIVERSE_READ_SOURCES`, the source code. Run **one instance per access boundary**: projects with different audiences get separate instances, each with its own token.
 

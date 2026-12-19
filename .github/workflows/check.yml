@@ -55,3 +55,6 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+      - name: Container image builds
+        run: docker build --quiet -t universe-check .

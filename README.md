@@ -54,7 +54,7 @@ bigbang borrows its vocabulary from cosmology. It's a little playful, and it map
 | **`T0.yaml`** | The project's configuration. Time doesn't exist before the big bang; T0 is where it starts. |
 | **`/bigbang`** | Creates the project's knowledge base and skill from its T0. |
 | **`/gravity`** | Keeps the knowledge base up to date as code, configs and tools change. It makes things that are floating around fall into place. |
-| **universe** | A self-hostable app where every project gets its own agent, all built on the knowledge bases. *(phase 2)* |
+| **universe** | A self-hosted web app where anyone in the company chats with an agent for each project, built on its knowledge base. *(early)* |
 
 ## How it works
 
@@ -67,7 +67,7 @@ flowchart LR
     bang --> skill["skills/#lt;project#gt;/"]
     skill --> tools["Claude Code · Copilot · Codex · Cursor"]
     gravity["/gravity"] -. keeps current .-> kb
-    kb -. phase 2 .-> universe["universe: one agent per project"]
+    kb -. published to .-> universe["universe: one agent per project"]
 ```
 
 ## Quick start
@@ -318,7 +318,6 @@ company-hub/
 │   ├── storefront/          T0.yaml, knowledgebase/, skills/storefront/
 │   ├── payments/            T0.yaml, knowledgebase/, skills/payments/
 │   └── data-platform/       ...
-└── universe/                phase 2: the self-hosted app
 ```
 
 Nothing records where the hub is. `/bigbang <name>`, `/gravity <name>` and `/gravity --all` find it by looking up from the folder you're in for the folder that holds `projects/`, like git finds its repository. So they work from the hub root, from `projects/`, or from inside a project folder. A path to a T0 works from anywhere. Everything a run writes goes next to that T0, and the project skill is installed at the hub root, e.g. `.claude/skills/<name>/`.
@@ -329,9 +328,25 @@ Nothing records where the hub is. `/bigbang <name>`, `/gravity <name>` and `/gra
 3. **Keep it current.**
    - Run `/gravity <project>` after changes, or `/gravity --all` for the whole hub. `/gravity --all --check` shows which projects are behind.
    - To automate it, `/gravity schedule` prints a ready-made scheduled CI job for the hub that opens a pull request with the updates.
-4. **Phase 2.** The **universe** app runs on the hub. Every bang also creates an agent for that project. Anyone in the organization (engineering, product, business, support) can pick an agent from a list and chat with it in the browser, without installing an AI coding tool. Webhooks will let `/gravity` run automatically on every merge.
+4. **Run a universe** (optional, see below). Every bang and gravity run is then published to it, and anyone in the organization (engineering, product, business, support) can chat with each project's agent in the browser, without an AI coding tool.
 
-The universe is self-hostable. A hosted universe and a knowledge base registry are planned later, as the way bigbang sustains itself.
+### Universe: an agent for every project
+
+[Universe](universe/README.md) is a self-hosted web app. Pick a project's agent from a list and ask it anything about the project; it answers from the knowledge base, can check details in the source code, and cites what it read. It's early: try it, and tell us what breaks.
+
+You never create an agent by hand. bigbang publishes each knowledge base when a run ends, and universe creates or updates the project's agent:
+
+```bash
+git clone https://github.com/bigbang-kb/bigbang && cd bigbang/universe
+echo "ANTHROPIC_API_KEY=..." > universe.env      # or another provider: see universe/README.md
+docker compose up -d --build                       # http://127.0.0.1:4100
+```
+
+Then run `/bigbang <project>` in a hub on the same machine: the agent shows up in universe. To publish projects banged earlier, run `npx bigbang-kb announce --all` in the hub.
+
+**For a team**, run universe on a server in shared mode, behind your sign-in proxy, and let the hub's CI publish each merged change: `/gravity schedule` prints the workflow. The hub never needs to be mounted or reachable from universe. The [universe README](universe/README.md) covers the settings, deployment modes, private repositories, and where data goes.
+
+A hosted universe and a knowledge base registry are planned later, as the way bigbang sustains itself.
 
 **Where clones go.** Repositories and wiki pages that bigbang fetches go into a cache that is never committed:
 - In a hub, that is one shared `.bigbang-cache/` at the hub root, so a repo used by several projects is cloned once.
@@ -419,7 +434,7 @@ Details are in [`references/safety.md`](skills/bigbang/references/safety.md).
 
 **Phase 2: the universe**
 - [ ] Self-hostable universe app: choose a project agent and chat with it
-- [ ] An agent generated with every bang
+- [ ] Every bang is published to universe, which creates and manages the project's agent
 - [ ] Webhooks that trigger `/gravity` automatically
 
 **Later**
@@ -442,9 +457,8 @@ skills/gravity/
 projects/sample/              example T0 and the output layout (skeleton)
 bin/cli.js, package.json      the npx bigbang-kb installer (copies the skills; no dependencies)
 scripts/                      checks run by CI: T0 files, the sample knowledge base, links, the installer
+universe/                     the universe web app (TypeScript; its own README, tests and Docker image)
 ```
-
-`universe/` will join in phase 2.
 
 ## Contributing
 
