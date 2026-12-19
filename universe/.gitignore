@@ -2,8 +2,8 @@
 dist/
 
 # Local data (database); tests use an in-memory database
-data/
-data-test/
+/data/
+/data-test/
 eval/reports/
 
 # Settings and keys (.env.example is the committed template)
