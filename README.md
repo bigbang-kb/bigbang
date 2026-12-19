@@ -8,7 +8,7 @@
 
 https://github.com/user-attachments/assets/13651d1e-07ba-4a8f-a208-9dc01799d5a1
 
-> **Status: early stage.** Phase 1 is in progress. `/bigbang` has been tested end to end in Claude Code on a public 12-service project; other AI tools are untested so far. Try it, break it and tell us what happened. See the [roadmap](#roadmap).
+> **Status: early stage.** `/bigbang` has been tested end to end in Claude Code on a public 12-service project, and in GitHub Copilot on a real project; OpenAI Codex and Cursor are untested so far. [Universe](universe/README.md), the app that turns each knowledge base into a project agent, had its first release (0.1.0, early). Try it, break it and tell us what happened. See the [roadmap](#roadmap).
 
 **See a real one:** [bigbang-kb/demo-online-boutique](https://github.com/bigbang-kb/demo-online-boutique) holds the knowledge base and assistant that bigbang generated from Google's Online Boutique, with the knowledge base pages exactly as bigbang wrote them. Read it on GitHub, or clone it and ask `/online-boutique` questions.
 
@@ -39,7 +39,7 @@ When the project changes, run `/gravity` to bring the knowledge base up to date.
 
 **What makes it different:**
 
-- **Made for any AI tool.** bigbang is a set of agent skills: plain markdown instructions in the open `SKILL.md` format, which Claude Code, GitHub Copilot, OpenAI Codex, Cursor and other tools support. It has been tested in Claude Code so far.
+- **Made for any AI tool.** bigbang is a set of agent skills: plain markdown instructions in the open `SKILL.md` format, which Claude Code, GitHub Copilot, OpenAI Codex, Cursor and other tools support. It has been tested in Claude Code and GitHub Copilot so far.
 - **No new connectors and no server.** bigbang uses the access your AI tool already has: your files, `git`, your shell, and any MCP servers you've connected. (MCP servers are connectors your AI tool can use to reach other systems, e.g. Confluence, Jira, Grafana or a database.)
 - **Live answers too.** If you've connected your log, monitoring or ticket systems, the assistant can look things up there, e.g. *"why are orders failing in production right now?"*
 - **Standardized output.** Every project's knowledge base has the same layout, so assistants, people and (later) agents can work with any project the same way.
@@ -431,13 +431,15 @@ Details are in [`references/safety.md`](skills/bigbang/references/safety.md).
 - [x] `/gravity` skill (change detection, page impact, changelog, freshness check, scheduling), drafted
 - [x] First real end-to-end bang on a public project ([Online Boutique](https://github.com/GoogleCloudPlatform/microservices-demo), 12 services), in Claude Code
 - [ ] First gravity update on a real upstream change
-- [ ] Tested in GitHub Copilot, OpenAI Codex and Cursor
+- [x] Tested in GitHub Copilot, on a real project
+- [ ] Tested in OpenAI Codex and Cursor
 - [x] `npx bigbang-kb` installer that installs `/bigbang` and `/gravity` together
 - [ ] Claude Code plugin marketplace listing
 
 **Phase 2: the universe**
-- [ ] Self-hostable universe app: choose a project agent and chat with it
-- [ ] Every bang is published to universe, which creates and manages the project's agent
+- [x] Self-hostable universe app: choose a project agent and chat with it, with answers that cite the knowledge base and the source code (universe 0.1.0, early; [ready-made Docker image](universe/README.md#the-ready-made-image))
+- [x] Every bang is published to universe, which creates and manages the project's agent (bigbang 0.2.0), and a hub's CI can publish each merged change
+- [ ] Tested with more model providers than Anthropic's
 - [ ] Webhooks that trigger `/gravity` automatically
 
 **Later**
