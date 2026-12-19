@@ -54,22 +54,54 @@ With `UNIVERSE_LOGGING=false` the export is off, and tool inputs and feedback no
 
 ## Run it with Docker
 
+### The ready-made image
+
+No clone, no build: put your API key in a `.env` file and start the image.
+
+```bash
+echo "ANTHROPIC_API_KEY=..." > .env
+docker run -d --name universe --restart unless-stopped \
+  -p 127.0.0.1:4100:4100 --env-file .env \
+  -v universe-data:/data \
+  ghcr.io/bigbang-kb/universe:latest
+```
+
+In Windows PowerShell:
+
+```powershell
+Set-Content -Path .env -Value "ANTHROPIC_API_KEY=..." -Encoding ascii
+docker run -d --name universe --restart unless-stopped `
+  -p 127.0.0.1:4100:4100 --env-file .env `
+  -v universe-data:/data `
+  ghcr.io/bigbang-kb/universe:latest
+```
+
+(Not `echo ... > .env`: Windows PowerShell 5.1 writes that as UTF-16, and Docker refuses the file with "invalid utf8 bytes".)
+
+Open http://127.0.0.1:4100, then run `/bigbang` in a hub on the same machine, or `npx bigbang-kb announce --all` in a hub banged earlier. The agents appear on their own.
+
+- **What the options do:** `-v universe-data:/data` keeps the database and the copies of the source code in a volume, so they survive updates. `127.0.0.1:` keeps universe reachable from this machine only, which matters in local mode, where publishing needs no token. `--env-file` keeps your key out of your shell history.
+- **Other settings** go in the same `.env`, one `NAME=value` per line: [`.env.example`](.env.example) lists them all, and [Settings](#settings) describes them. Leave out `UNIVERSE_PORT` and `UNIVERSE_DATA_DIR`. To use another port, change the first number: `-p 127.0.0.1:4200:4100`.
+- **The log:** `docker logs -f universe`.
+- **Update:** `docker pull ghcr.io/bigbang-kb/universe:latest`, then `docker rm -f universe` and the same `docker run` command. The data stays in the volume. To stay on one version, use its tag (e.g. `:0.1.0`) instead of `latest`.
+- **Private repositories:** add `-v /path/to/git-home:/git-home:ro` and `UNIVERSE_GIT_HOME=/git-home` in `.env` (see [Source code](#source-code)).
+
+### With docker compose, from the repository
+
 ```bash
 cd universe
 cp .env.example .env              # then put your API key in .env (it's git-ignored)
-docker compose up -d --build      # http://127.0.0.1:4100
+docker compose up -d --build      # builds the image here; http://127.0.0.1:4100
 ```
 
-Then run `/bigbang` in a hub on the same machine, or `npx bigbang-kb announce --all` in a hub banged earlier. The agents appear on their own.
-
-- **Settings** go in `.env`, one `NAME=value` per line. [`.env.example`](.env.example) lists them all, with their defaults; [Settings](#settings) describes them. After changing `.env`, run `docker compose up -d` again (`docker compose restart` doesn't re-read it).
+- **Settings** go in `.env` as above. After changing it, run `docker compose up -d` again (`docker compose restart` doesn't re-read it).
 - **The port** is published on `127.0.0.1` only. To use another one, set `UNIVERSE_HOST_PORT=4200` in `.env`.
 - **A local model:** `docker compose --profile ollama up -d` also starts Ollama; the compose file says how to point universe at it.
-- **The published image:** `ghcr.io/bigbang-kb/universe` (tags `latest` and each version). `docker compose pull` then `docker compose up -d` uses it instead of building.
+- **The published image instead of building:** `docker compose pull`, then `docker compose up -d`.
 
 ### Data, backup and restore
 
-Everything universe keeps is in two Docker volumes:
+Everything universe keeps is in Docker volumes. With `docker run` as above, it's all in `universe-data`. With compose, there are two:
 
 | Volume | Holds | If lost |
 |---|---|---|
@@ -94,6 +126,8 @@ docker compose start universe
 ```
 
 In PowerShell, write `${PWD}` for `$PWD` and put the command on one line.
+
+**With `docker run`:** use `docker exec universe ...` and `docker cp universe:/data/backup.db ...` for the backup. To restore, `docker stop universe`, then run the same copy command with `docker run --rm --user root -v universe-data:/data -v "$PWD/universe-backup.db:/backup.db:ro" --entrypoint sh ghcr.io/bigbang-kb/universe:latest -c "..."`, and `docker start universe`.
 
 `docker compose down` keeps the volumes; `docker compose down -v` deletes them, and all the data with them.
 

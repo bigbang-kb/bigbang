@@ -334,13 +334,16 @@ Nothing records where the hub is. `/bigbang <name>`, `/gravity <name>` and `/gra
 
 [Universe](universe/README.md) is a self-hosted web app. Pick a project's agent from a list and ask it anything about the project; it answers from the knowledge base, can check details in the source code, and cites what it read. It's early: try it, and tell us what breaks.
 
-You never create an agent by hand. bigbang publishes each knowledge base when a run ends, and universe creates or updates the project's agent:
+You never create an agent by hand. bigbang publishes each knowledge base when a run ends, and universe creates or updates the project's agent. Start universe from its ready-made image:
 
 ```bash
-git clone https://github.com/bigbang-kb/bigbang && cd bigbang/universe
-cp .env.example .env               # then put your API key in .env (or another provider's: see universe/README.md)
-docker compose up -d --build       # http://127.0.0.1:4100
+echo "ANTHROPIC_API_KEY=..." > .env      # or another provider's key: see universe/README.md
+docker run -d --name universe --restart unless-stopped \
+  -p 127.0.0.1:4100:4100 --env-file .env -v universe-data:/data \
+  ghcr.io/bigbang-kb/universe:latest     # http://127.0.0.1:4100
 ```
+
+(On Windows PowerShell, and to build it yourself with docker compose, see the [universe README](universe/README.md#run-it-with-docker).)
 
 Then run `/bigbang <project>` in a hub on the same machine: the agent shows up in universe. To publish projects banged earlier, run `npx bigbang-kb announce --all` in the hub.
 

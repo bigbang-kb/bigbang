@@ -112,7 +112,7 @@ function AgentPicker({
 }) {
   return (
     <label className="flex items-center gap-2 text-sm">
-      <span className="sr-only">Agent</span>
+      <span className="text-zinc-500">Select agent</span>
       <select
         value={selected?.id ?? ""}
         onChange={(e) => onSelect(e.target.value)}
