@@ -6,5 +6,7 @@ data/
 data-test/
 eval/reports/
 
-# Settings and keys for docker compose
-universe.env
+# Settings and keys (.env.example is the committed template)
+.env
+.env.*
+!.env.example

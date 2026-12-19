@@ -56,14 +56,14 @@ With `UNIVERSE_LOGGING=false` the export is off, and tool inputs and feedback no
 
 ```bash
 cd universe
-echo "ANTHROPIC_API_KEY=..." > universe.env     # settings and keys; git-ignored
-docker compose up -d --build                      # http://127.0.0.1:4100
+cp .env.example .env              # then put your API key in .env (it's git-ignored)
+docker compose up -d --build      # http://127.0.0.1:4100
 ```
 
 Then run `/bigbang` in a hub on the same machine, or `npx bigbang-kb announce --all` in a hub banged earlier. The agents appear on their own.
 
-- **Settings** go in `universe.env`, one `NAME=value` per line (see [Settings](#settings)). After changing it, run `docker compose up -d` again.
-- **The port** is published on `127.0.0.1` only. To use another one: `UNIVERSE_HOST_PORT=4200 docker compose up -d`.
+- **Settings** go in `.env`, one `NAME=value` per line. [`.env.example`](.env.example) lists them all, with their defaults; [Settings](#settings) describes them. After changing `.env`, run `docker compose up -d` again (`docker compose restart` doesn't re-read it).
+- **The port** is published on `127.0.0.1` only. To use another one, set `UNIVERSE_HOST_PORT=4200` in `.env`.
 - **A local model:** `docker compose --profile ollama up -d` also starts Ollama; the compose file says how to point universe at it.
 - **The published image:** `ghcr.io/bigbang-kb/universe` (tags `latest` and each version). `docker compose pull` then `docker compose up -d` uses it instead of building.
 
@@ -99,16 +99,17 @@ In PowerShell, write `${PWD}` for `$PWD` and put the command on one line.
 
 ## Run it without Docker
 
-Node 22 or later.
+Node 22.9 or later.
 
 ```bash
 cd universe
 npm install
 npm run build
-ANTHROPIC_API_KEY=... npm start     # http://127.0.0.1:4100
+cp .env.example .env     # then put your API key in .env
+npm start                # http://127.0.0.1:4100
 ```
 
-In Windows PowerShell, set the key on its own line first: `$env:ANTHROPIC_API_KEY = "..."`, then `npm start`.
+`npm start` and `npm run dev` read `.env` too. A variable set in your shell wins over the same one in `.env`.
 
 Set the API key for the model provider you use (see [Models](#models)). Without one, universe still runs and shows the knowledge bases; chat answers with an error that says what's missing.
 
@@ -126,16 +127,19 @@ All settings are environment variables.
 | `UNIVERSE_PORT` | `4100` | The port to listen on. |
 | `UNIVERSE_HOST` | `127.0.0.1` (`0.0.0.0` in a container) | The address to listen on. |
 | `UNIVERSE_PUBLISH_TOKEN` | none | The token bigbang must send to publish. Required in shared mode, at least 16 characters. |
+| `UNIVERSE_TRUSTED_PROXY` | none | Shared mode: the proxy's addresses (IPs or CIDR ranges, comma-separated). Only requests from them may name the user in `X-Forwarded-User`. |
 | `UNIVERSE_DATA_DIR` | `./data` | Where the database and the copies of the sources are kept. |
 | `UNIVERSE_MODEL` | `anthropic:claude-sonnet-5-5` | The model every agent uses, as `provider:model`. |
 | `UNIVERSE_EFFORT` | `medium` | How hard agents think: `low` to `max`. |
 | `UNIVERSE_MAX_STEPS` | `12` | The most tool calls and replies in one answer. |
 | `UNIVERSE_REQUEST_TIMEOUT_MS` | `120000` | How long one answer may take. |
+| `UNIVERSE_TOOL_TIMEOUT_MS` | `15000` | How long one tool call (search, read a page or a file) may take. |
 | `UNIVERSE_READ_SOURCES` | `true` | Whether agents may read the projects' source code; see [Source code](#source-code). |
 | `UNIVERSE_GIT_ALLOWED_HOSTS` | any | The git hosts universe may fetch sources from, comma-separated. |
 | `UNIVERSE_GIT_HOME` | none | A folder with git credentials for private repositories, used as git's home. |
 | `UNIVERSE_LOGGING` | `true` | Keep the question log; see [History and feedback](#history-and-feedback). |
 | `UNIVERSE_ALLOW_ANY_HUB` | `false` | Accept projects from more than one hub. |
+| `UNIVERSE_IN_CONTAINER` | detected | Whether universe runs in a container (it then listens on all interfaces inside it). Detected from `/.dockerenv`; set it only if detection is wrong. |
 
 ## Models
 

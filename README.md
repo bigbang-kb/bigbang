@@ -338,8 +338,8 @@ You never create an agent by hand. bigbang publishes each knowledge base when a 
 
 ```bash
 git clone https://github.com/bigbang-kb/bigbang && cd bigbang/universe
-echo "ANTHROPIC_API_KEY=..." > universe.env      # or another provider: see universe/README.md
-docker compose up -d --build                       # http://127.0.0.1:4100
+cp .env.example .env               # then put your API key in .env (or another provider's: see universe/README.md)
+docker compose up -d --build       # http://127.0.0.1:4100
 ```
 
 Then run `/bigbang <project>` in a hub on the same machine: the agent shows up in universe. To publish projects banged earlier, run `npx bigbang-kb announce --all` in the hub.

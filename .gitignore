@@ -1,5 +1,9 @@
 # Editors and OS
 .idea/
+*.iml
+*.ipr
+*.iws
+out/
 .vscode/
 *.swp
 .DS_Store

@@ -4,11 +4,9 @@
 #   docker compose logs -f universe  follow the log
 #   docker compose down              stop (the volumes, and so the data, stay)
 #
-# Settings and API keys: put them in universe.env next to this file (it's
-# git-ignored), for example:
-#   ANTHROPIC_API_KEY=...
-#   UNIVERSE_MODEL=anthropic:claude-sonnet-5-5
-# All settings are listed in README.md.
+# Settings and API keys go in .env next to this file (git-ignored):
+#   cp .env.example .env      then fill in your API key
+# .env.example lists every setting; README.md describes them.
 
 services:
   universe:
@@ -19,24 +17,24 @@ services:
     ports:
       - "127.0.0.1:${UNIVERSE_HOST_PORT:-4100}:4100"
     env_file:
-      - path: universe.env
+      - path: .env
         required: false
     environment:
-      # Fixed inside the container; change the published port with UNIVERSE_HOST_PORT.
+      # Fixed inside the container; set UNIVERSE_HOST_PORT in .env to use another port.
       - UNIVERSE_PORT=4100
       - UNIVERSE_DATA_DIR=/data
     volumes:
       - universe-data:/data              # the database
       - universe-sources:/data/sources   # copies of the source repos; can be deleted, they're fetched again
       # Private repositories: mount a folder with git credentials, read-only,
-      # and set UNIVERSE_GIT_HOME=/git-home in universe.env (see README.md).
+      # and set UNIVERSE_GIT_HOME=/git-home in .env (see README.md).
       # - ./git-home:/git-home:ro
     restart: unless-stopped
 
   # A local model, so no text leaves the machine. Start it with
   #   docker compose --profile ollama up -d
   #   docker compose exec ollama ollama pull <model>
-  # and set in universe.env:
+  # and set in .env:
   #   UNIVERSE_MODEL=openai-compatible:<model>
   #   UNIVERSE_OPENAI_COMPATIBLE_URL=http://ollama:11434/v1
   ollama:

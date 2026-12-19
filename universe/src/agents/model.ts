@@ -53,10 +53,12 @@ export function createModelResolver(env: NodeJS.ProcessEnv = process.env): Model
 async function loadModel(provider: string, modelId: string, env: NodeJS.ProcessEnv): Promise<LanguageModel> {
   switch (provider) {
     case "anthropic": {
+      notBlank(env, "ANTHROPIC_API_KEY");
       const { createAnthropic } = await import("@ai-sdk/anthropic");
       return createAnthropic()(modelId);
     }
     case "openai": {
+      notBlank(env, "OPENAI_API_KEY");
       const { createOpenAI } = await import("@ai-sdk/openai");
       return createOpenAI()(modelId);
     }
@@ -81,6 +83,17 @@ async function loadModel(provider: string, modelId: string, env: NodeJS.ProcessE
       throw new ModelConfigError(
         `unknown model provider "${provider}". Use anthropic, openai, openai-compatible, bedrock, google or azure.`,
       );
+  }
+}
+
+/**
+ * A key set but left empty (as in a fresh copy of .env.example) counts as
+ * missing. The provider packages would send it, and the provider's "invalid
+ * key" reply wouldn't say what to fix.
+ */
+function notBlank(env: NodeJS.ProcessEnv, name: string): void {
+  if (env[name] !== undefined && env[name]!.trim() === "") {
+    throw new ModelConfigError(`${name} is empty: set it in universe/.env (or the environment) and restart universe`);
   }
 }
 
