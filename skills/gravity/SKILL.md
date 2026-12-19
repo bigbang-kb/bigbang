@@ -78,7 +78,7 @@ Follow `references/impact.md`. The result is:
 
 For every page you're about to update or delete:
 
-1. **Compare hashes.** Compare its current SHA-256, computed after turning CRLF line endings into LF, with its `hash` in `manifest.json`.
+1. **Compare hashes.** Compare its current SHA-256, computed after turning CRLF line endings into LF, with its `hash` in `manifest.json`. **If you can't compute a hash** (no shell in your tool), never assume the page is unchanged. If the hub is a git repo, compare the page with its last committed version instead; otherwise treat it as possibly edited (step 4). Either way, say so in the plan.
 2. **If they match,** the page is as generated. Carry on.
 3. **If they differ** and the page is in `gravity.pages_written` from an interrupted run, it is our own partial work. Carry on.
 4. **Otherwise someone edited it by hand.**
@@ -91,7 +91,7 @@ For every page you're about to update or delete:
 ### Step 6: Show the plan
 
 Show, in one message:
-- the T0 changes (including its base file, if it uses `extends`);
+- the T0 changes, key by key with old → new values, or "T0 unchanged (compared with T0.last.yaml)" (including its base file, if it uses `extends`);
 - repos added to or removed from collections;
 - the changed sources, with old → new revision and the number of files;
 - the pages to update, add and delete, each with a short reason;

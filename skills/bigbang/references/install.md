@@ -13,7 +13,7 @@ Use the row for the tool you are running in. You know which tool you are. If you
 | Tool | Project skills folder | Notes |
 |---|---|---|
 | Claude Code | `.claude/skills/<slug>/` | New skills usually appear in the running session. If `/<slug>` isn't listed, a new session loads it. |
-| GitHub Copilot (VS Code, Copilot CLI, cloud agent) | `.github/skills/<slug>/` | |
+| GitHub Copilot (VS Code, Copilot CLI, cloud agent) | `.github/skills/<slug>/` | Skills load when a chat starts. If `/<slug>` isn't listed, start a new chat, or reload the VS Code window. |
 | OpenAI Codex | `.agents/skills/<slug>/` | |
 | Cursor | `.cursor/skills/<slug>/` | Also reads `.agents/skills/` and `.claude/skills/`. |
 | Gemini CLI | `.gemini/skills/<slug>/` | Check the current Gemini CLI docs first; skills support there is newer. |

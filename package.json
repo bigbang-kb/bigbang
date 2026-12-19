@@ -1,6 +1,6 @@
 {
   "name": "bigbang-kb",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Turn your AI tool into an expert on your systems: bigbang builds a cited knowledge base and a project assistant from your repos, pipelines, configs and docs.",
   "keywords": [
     "agent-skills",

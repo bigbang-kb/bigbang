@@ -9,7 +9,9 @@ Three comparisons:
 
 **Resolve it first.** If the T0 uses `extends`, merge its base in exactly as bigbang step 1 does, and compare the **resolved** T0. A change to the base file then shows up here like a change to the T0, for every project that extends it.
 
-If the resolved T0's SHA-256 equals `state.t0_hash`, the T0 is unchanged; skip to Collections. Otherwise, parse both and compare them key by key:
+**Compare it with `.bigbang/T0.last.yaml` key by key, every run.** Read both files and parse them; don't decide from a hash alone. Computing a hash needs a shell, which some tools don't have, and a guessed "unchanged" silently skips work. Both files are small. In the plan, say what you compared and list every key that differs, old → new (e.g. `knowledgebase.html`: false → true), or "T0 unchanged (compared with T0.last.yaml)".
+
+Each changed key means:
 
 | What changed | Meaning for this run |
 |---|---|
@@ -33,7 +35,7 @@ If the resolved T0's SHA-256 equals `state.t0_hash`, the T0 is unchanged; skip t
 | `extends` path | Compare resolved T0s as usual; record the new path in `state.extends`. |
 | `universe` | Reserved; ignore. |
 
-If `T0.last.yaml` is missing (a knowledge base from an older bigbang) and the hash differs, you can't tell what changed. Treat every source as changed as a whole, and say so in the plan.
+If `T0.last.yaml` is missing (a knowledge base from an older bigbang), compare the resolved T0's SHA-256 with `state.t0_hash` instead. If they differ, or you can't compute the hash, you can't tell what changed: treat every source as changed as a whole, and say so in the plan.
 
 ## Collections
 
